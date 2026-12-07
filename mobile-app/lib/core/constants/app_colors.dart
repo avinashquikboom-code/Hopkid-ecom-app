@@ -1,29 +1,56 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Official Hopkid Brand Color System extracted from https://hopkid.in/
 class AppColors {
   AppColors._();
 
-  static const Color primaryPurple = Color(0xFF6A0DAD);
-  static const Color deepPurple = Color(0xFF4B087E);
-  static const Color gradientStart = Color(0xFF7B18C8);
-  static const Color gradientEnd = Color(0xFF570AA3);
-  static const Color lightPurple = Color(0xFFF4EAFE);
-  static const Color lavender = Color(0xFFEDE0FA);
-  static const Color pink = Color(0xFFFCE7F3);
-  static const Color lightBackground = Color(0xFFFCFAFF);
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color primaryText = Color(0xFF1C1530);
-  static const Color secondaryText = Color(0xFF6B6478);
+  // Official Brand Colors (hopkid.in)
+  static const Color brandPrimary = Color(0xFF3BA38B);
+  static const Color brandSecondary = Color(0xFF057A70);
+  static const Color brandAccent = Color(0xFFFABF14);
+  static const Color brandBerry = Color(0xFFA7144C);
+
+  // Backgrounds & Surfaces (hopkid.in)
+  static const Color backgroundPrimary = Color(0xFFF7F7F7);
+  static const Color backgroundSecondary = Color(0xFFEBF7F4);
+  static const Color surfacePrimary = Color(0xFFFFFFFF);
+  static const Color surfaceSecondary = Color(0xFFF8F8F8);
+
+  // Pastels from hopkid.in homepage CSS
+  static const Color mintPastel = Color(0xFFEBF7F4);
+  static const Color peachPastel = Color(0xFFFFE4D4);
+  static const Color lemonPastel = Color(0xFFF1F3CD);
+  static const Color lavenderPastel = Color(0xFFCECAF5);
+
+  // Text & Borders (hopkid.in)
+  static const Color primaryText = Color(0xFF242424);
+  static const Color secondaryText = Color(0xFF545454);
+  static const Color border = Color(0xFFEBEBEB);
+
+  // Semantic Status Colors
   static const Color success = Color(0xFF22C55E);
-  static const Color warning = Color(0xFFF59E0B);
-  static const Color error = Color(0xFFEF4444);
-  static const Color border = Color(0xFFE8E2F0);
-  static const Color bluePastel = Color(0xFFE8F2FF);
+  static const Color warning = Color(0xFFFABF14);
+  static const Color error = Color(0xFFDB1215);
+  static const Color info = Color(0xFF3BA38B);
+
+  // Pastel Status Surfaces
+  static const Color bluePastel = Color(0xFFEBF7F4);
   static const Color greenPastel = Color(0xFFE7F8EA);
-  static const Color orangePastel = Color(0xFFFFF3DF);
+  static const Color orangePastel = Color(0xFFFFE4D4);
+
+  // Semantic aliases used across widgets
+  static const Color primaryPurple = brandPrimary;
+  static const Color deepPurple = brandSecondary;
+  static const Color gradientStart = brandPrimary;
+  static const Color gradientEnd = brandSecondary;
+  static const Color lightPurple = mintPastel;
+  static const Color lavender = backgroundSecondary;
+  static const Color pink = peachPastel;
+  static const Color lightBackground = backgroundPrimary;
+  static const Color surface = surfacePrimary;
 
   static const LinearGradient primaryGradient = LinearGradient(
-    colors: [gradientStart, gradientEnd],
+    colors: [brandPrimary, brandSecondary],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
