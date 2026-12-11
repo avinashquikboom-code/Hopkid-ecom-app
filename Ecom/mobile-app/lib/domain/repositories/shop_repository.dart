@@ -16,6 +16,16 @@ abstract class ShopRepository {
   });
   Future<Product> getProductById(String id);
   Future<List<Coupon>> getCoupons();
+  Future<Coupon> verifyHopKidGiftCoupon({
+    String? code,
+    String? token,
+    String? guardianMobile,
+  });
+  Future<void> redeemHopKidGiftCoupon({
+    required String code,
+    required String orderId,
+    required double orderSubtotal,
+  });
   Future<List<OrderEntity>> getOrders({OrderStatus? filter});
   Future<OrderEntity> getOrderTracking(String orderId);
   Future<OrderEntity> placeOrder({

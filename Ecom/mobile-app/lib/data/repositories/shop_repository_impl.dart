@@ -85,6 +85,57 @@ class ShopRepositoryImpl implements ShopRepository {
   }
 
   @override
+  Future<Coupon> verifyHopKidGiftCoupon({
+    String? code,
+    String? token,
+    String? guardianMobile,
+  }) async {
+    final res = await _apiClient.post<dynamic>(
+      '/hopkid/coupons/verify',
+      data: {
+        if (code != null && code.trim().isNotEmpty) 'code': code.trim().toUpperCase(),
+        if (token != null && token.trim().isNotEmpty) 'token': token.trim(),
+        if (guardianMobile != null && guardianMobile.trim().isNotEmpty)
+          'guardianMobile': guardianMobile.trim(),
+      },
+    );
+    final raw = res.data;
+    final payload = (raw is Map && raw['data'] is Map)
+        ? raw['data'] as Map
+        : (raw is Map ? raw : <String, dynamic>{});
+    final benefit = (payload['benefitAmount'] as num?)?.toDouble() ?? 1000;
+    return Coupon(
+      code: payload['code']?.toString() ?? (code ?? 'HOPKID-GIFT'),
+      title: payload['name']?.toString() ?? 'HopKid ₹1,000 Gift Coupon',
+      description: 'Flat ₹${benefit.toInt()} HopKid Reward',
+      discountPercent: 0,
+      maxDiscount: benefit,
+      minOrderAmount: 0,
+      expiryDate: payload['expiryDate']?.toString() ?? '',
+      isGiftCoupon: true,
+      fixedBenefitAmount: benefit,
+      giftPublicId: payload['publicId']?.toString(),
+    );
+  }
+
+  @override
+  Future<void> redeemHopKidGiftCoupon({
+    required String code,
+    required String orderId,
+    required double orderSubtotal,
+  }) async {
+    await _apiClient.post<dynamic>(
+      '/hopkid/coupons/redeem/shopping',
+      data: {
+        'code': code.trim().toUpperCase(),
+        'orderId': orderId,
+        'orderSubtotal': orderSubtotal,
+        'orderConfirmed': true,
+      },
+    );
+  }
+
+  @override
   Future<List<OrderEntity>> getOrders({OrderStatus? filter}) async {
     if (_apiClient.isConfigured) {
       await _apiClient.get<dynamic>('/orders');

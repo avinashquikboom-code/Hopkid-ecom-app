@@ -225,7 +225,52 @@ class _CartSummaryPanel extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () async {
+              final controller = TextEditingController();
+              final code = await showDialog<String>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Enter HopKid ₹1,000 Gift Coupon'),
+                  content: TextField(
+                    controller: controller,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(
+                      hintText: 'HOPKID-XXXX-XXXX',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Cancel'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => Navigator.pop(ctx, controller.text),
+                      child: const Text('Verify & Apply'),
+                    ),
+                  ],
+                ),
+              );
+              if (code != null && code.trim().isNotEmpty && context.mounted) {
+                final res = await vm.verifyAndApplyGiftCoupon(code);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(res.message)),
+                  );
+                }
+              }
+            },
+            child: const Text(
+              'Have a HopKid ₹1,000 Gift Coupon?',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
 
         // Order Summary
         Container(

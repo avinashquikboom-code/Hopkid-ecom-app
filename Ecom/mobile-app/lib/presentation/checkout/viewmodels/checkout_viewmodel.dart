@@ -87,6 +87,7 @@ class CheckoutViewModel extends Notifier<CheckoutState> {
             primaryProductImage: cart.items.first.product.images.first,
             totalQuantity: cart.totalCount,
           );
+      await ref.read(cartViewModelProvider.notifier).redeemGiftCouponForOrder(order.id);
       ref.read(cartViewModelProvider.notifier).clearCart();
       await ref.read(ordersViewModelProvider.notifier).refresh();
       state = state.copyWith(isPlacingOrder: false);

@@ -121,6 +121,41 @@ class CartViewModel extends Notifier<CartState> {
     return true;
   }
 
+  Future<({bool ok, String message})> verifyAndApplyGiftCoupon(
+    String codeOrToken, {
+    String? guardianMobile,
+  }) async {
+    final clean = codeOrToken.trim();
+    if (clean.isEmpty) {
+      return (ok: false, message: 'Enter a HopKid gift coupon code.');
+    }
+    try {
+      final isToken = RegExp(r'^[a-f0-9]{32,}$', caseSensitive: false).hasMatch(clean);
+      final coupon = await ref.read(shopRepositoryProvider).verifyHopKidGiftCoupon(
+            code: isToken ? null : clean,
+            token: isToken ? clean : null,
+            guardianMobile: guardianMobile,
+          );
+      state = state.copyWith(appliedCoupon: coupon);
+      return (
+        ok: true,
+        message: 'HopKid Gift Coupon ${coupon.code} applied (₹${coupon.fixedBenefitAmount?.toInt() ?? 1000} off)!',
+      );
+    } catch (e) {
+      return (ok: false, message: e.toString());
+    }
+  }
+
+  Future<void> redeemGiftCouponForOrder(String orderId) async {
+    final coupon = state.appliedCoupon;
+    if (coupon == null || !coupon.isGiftCoupon) return;
+    await ref.read(shopRepositoryProvider).redeemHopKidGiftCoupon(
+          code: coupon.code,
+          orderId: orderId,
+          orderSubtotal: state.itemTotal,
+        );
+  }
+
   void removeCoupon() {
     state = state.copyWith(clearCoupon: true);
   }
