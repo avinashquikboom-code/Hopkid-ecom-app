@@ -76,10 +76,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   child: Column(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(14),
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          shape: BoxShape.circle,
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(24),
                           boxShadow: [
                             BoxShadow(
                               color: AppColors.primaryPurple.withValues(alpha: 0.14),
@@ -88,23 +88,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                             ),
                           ],
                         ),
-                        child: const Icon(
-                          AppIcons.crownFill,
-                          size: 38,
-                          color: AppColors.primaryPurple,
+                        child: Image.asset(
+                          'assets/images/hopkid_logo.png',
+                          height: 68,
+                          fit: BoxFit.contain,
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      const Text(
-                        AppConstants.appName,
-                        style: TextStyle(
-                          fontSize: 40,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primaryPurple,
-                          letterSpacing: -0.8,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 12),
                       const Text(
                         AppConstants.appSubtitle,
                         style: TextStyle(
