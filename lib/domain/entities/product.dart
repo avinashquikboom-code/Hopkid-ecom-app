@@ -12,6 +12,7 @@ class Product {
   final List<String> sizes;
   final String description;
   final int stockCount;
+  final String? defaultVariantId;
 
   const Product({
     required this.id,
@@ -27,6 +28,7 @@ class Product {
     required this.sizes,
     required this.description,
     required this.stockCount,
+    this.defaultVariantId,
   });
 
   bool get inStock => stockCount > 0;

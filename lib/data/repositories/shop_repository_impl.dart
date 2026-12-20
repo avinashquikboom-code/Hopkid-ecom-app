@@ -1,4 +1,5 @@
 import '../../../core/network/api_client.dart';
+import '../../../domain/entities/cart_item.dart';
 import '../../../domain/entities/category.dart';
 import '../../../domain/entities/coupon.dart';
 import '../../../domain/entities/order_entity.dart';
@@ -18,8 +19,22 @@ class ShopRepositoryImpl implements ShopRepository {
   @override
   Future<List<Category>> getCategories() async {
     if (_apiClient.isConfigured) {
-      // Ready for live REST API response mapping
-      await _apiClient.get<dynamic>('/categories');
+      try {
+        final res = await _apiClient.get<dynamic>('/categories');
+        final raw = res.data;
+        final list = (raw is Map && raw['data'] is List) ? raw['data'] as List : (raw is List ? raw : []);
+        if (list.isNotEmpty) {
+          return list.map((c) {
+            final m = Map<String, dynamic>.from(c as Map);
+            return Category(
+              id: m['id']?.toString() ?? '',
+              name: m['name']?.toString() ?? '',
+              iconName: 'shirt',
+              bgColorHex: 0xFFEBF7F4,
+            );
+          }).toList();
+        }
+      } catch (_) {}
     }
     return HopkidDemoData.categories;
   }
@@ -34,17 +49,48 @@ class ShopRepositoryImpl implements ShopRepository {
     int limit = 20,
   }) async {
     if (_apiClient.isConfigured) {
-      await _apiClient.get<dynamic>(
-        '/products',
-        queryParameters: {
-          'category': ?categoryId,
-          'subCategory': ?subCategory,
-          'q': ?query,
-          'sort': ?sortBy,
-          'page': page,
-          'limit': limit,
-        },
-      );
+      try {
+        final res = await _apiClient.get<dynamic>(
+          '/products',
+          queryParameters: {
+            'categoryId': ?categoryId,
+            'search': ?query,
+            'page': page,
+            'limit': limit,
+          },
+        );
+        final raw = res.data;
+        final list = (raw is Map && raw['data'] is List) ? raw['data'] as List : (raw is List ? raw : []);
+        if (list.isNotEmpty) {
+          return list.map((p) {
+            final m = Map<String, dynamic>.from(p as Map);
+            final imgs = (m['images'] is List && (m['images'] as List).isNotEmpty)
+                ? (m['images'] as List).map((e) => e.toString()).toList()
+                : <String>['assets/images/products/dino_tshirt.jpg'];
+            final price = double.tryParse(m['basePrice']?.toString() ?? '') ?? 0;
+            final mrp = double.tryParse(m['mrp']?.toString() ?? '') ?? price;
+            final variants = m['variants'] is List ? m['variants'] as List : const [];
+            final defaultVariantId = variants.isNotEmpty && variants.first is Map
+                ? (variants.first as Map)['id']?.toString()
+                : null;
+            return Product(
+              id: m['id']?.toString() ?? '',
+              name: m['name']?.toString() ?? '',
+              categoryId: m['categoryId']?.toString() ?? '',
+              subCategory: (m['category'] is Map ? m['category']['name']?.toString() : null) ?? 'Kids',
+              description: m['description']?.toString() ?? '',
+              price: price,
+              originalPrice: mrp,
+              images: imgs,
+              sizes: const ['2-3Y', '4-5Y', '6-7Y'],
+              rating: 4.8,
+              reviewCount: 12,
+              stockCount: 25,
+              defaultVariantId: defaultVariantId,
+            );
+          }).toList();
+        }
+      } catch (_) {}
     }
 
     var list = List<Product>.from(HopkidDemoData.products);
@@ -135,10 +181,57 @@ class ShopRepositoryImpl implements ShopRepository {
     );
   }
 
+  OrderEntity _mapOrder(Map<String, dynamic> o) {
+    final rawStatus = (o['status']?.toString() ?? 'PENDING').toUpperCase();
+    final mappedStatus = rawStatus == 'DELIVERED'
+        ? OrderStatus.delivered
+        : (rawStatus == 'SHIPPED' || rawStatus == 'OUT_FOR_DELIVERY')
+            ? OrderStatus.shipped
+            : OrderStatus.processing;
+    final items = (o['items'] is List) ? o['items'] as List : const [];
+    final firstItem = items.isNotEmpty && items.first is Map ? items.first as Map : const {};
+    final totalQty = items.fold<int>(
+      0,
+      (sum, it) => sum + ((it is Map ? (it['quantity'] as num?)?.toInt() : null) ?? 1),
+    );
+    return OrderEntity(
+      id: o['orderNumber']?.toString() ?? o['id']?.toString() ?? '#HPK',
+      productName: firstItem['productName']?.toString() ?? 'Hopkid Order',
+      productImage: 'assets/images/products/dino_tshirt.jpg',
+      price: double.tryParse(o['grandTotal']?.toString() ?? '') ?? 0,
+      quantity: totalQty > 0 ? totalQty : 1,
+      status: mappedStatus,
+      orderDate: o['createdAt']?.toString().split('T').first ?? '',
+      trackingSteps: [
+        const TrackingStep(
+          title: 'Order Placed',
+          date: 'Confirmed',
+          time: '',
+          isCompleted: true,
+          isCurrent: false,
+        ),
+        TrackingStep(
+          title: rawStatus,
+          date: 'Current',
+          time: '',
+          isCompleted: true,
+          isCurrent: true,
+        ),
+      ],
+    );
+  }
+
   @override
   Future<List<OrderEntity>> getOrders({OrderStatus? filter}) async {
     if (_apiClient.isConfigured) {
-      await _apiClient.get<dynamic>('/orders');
+      try {
+        final res = await _apiClient.get<dynamic>('/orders');
+        final raw = res.data;
+        final list = (raw is Map && raw['data'] is List) ? raw['data'] as List : (raw is List ? raw : []);
+        final mapped = list.whereType<Map>().map((e) => _mapOrder(Map<String, dynamic>.from(e))).toList();
+        if (filter == null) return mapped;
+        return mapped.where((o) => o.status == filter).toList();
+      } catch (_) {}
     }
     if (filter == null) return List.unmodifiable(_orders);
     return _orders.where((o) => o.status == filter).toList();
@@ -146,9 +239,10 @@ class ShopRepositoryImpl implements ShopRepository {
 
   @override
   Future<OrderEntity> getOrderTracking(String orderId) async {
-    return _orders.firstWhere(
+    final orders = await getOrders();
+    return orders.firstWhere(
       (o) => o.id == orderId,
-      orElse: () => _orders.first,
+      orElse: () => orders.isNotEmpty ? orders.first : _orders.first,
     );
   }
 
@@ -161,17 +255,34 @@ class ShopRepositoryImpl implements ShopRepository {
     required String primaryProductName,
     required String primaryProductImage,
     required int totalQuantity,
+    List<Map<String, dynamic>>? items,
+    String? couponCode,
   }) async {
     if (_apiClient.isConfigured) {
-      await _apiClient.post<dynamic>(
+      final res = await _apiClient.post<dynamic>(
         '/orders',
         data: {
-          'totalAmount': totalAmount,
-          'address': address,
-          'paymentMethod': paymentMethod,
-          'deliveryOption': deliveryOption,
+          'channel': 'ECOM_APP',
+          'idempotencyKey': 'app-${DateTime.now().millisecondsSinceEpoch}',
+          if (items != null && items.isNotEmpty) 'items': items,
+          if (couponCode != null && couponCode.isNotEmpty) 'couponCode': couponCode,
+          'shippingAddress': {
+            'line1': address,
+            'city': 'Mumbai',
+            'state': 'Maharashtra',
+            'postalCode': '400001',
+          },
+          'paymentMethod': paymentMethod.toUpperCase() == 'CASH ON DELIVERY' ? 'COD' : 'ONLINE',
+          'notes': 'Delivery option: $deliveryOption',
         },
       );
+      final raw = res.data;
+      final created = (raw is Map && raw['data'] is Map)
+          ? Map<String, dynamic>.from(raw['data'] as Map)
+          : null;
+      if (created != null) {
+        return _mapOrder(created);
+      }
     }
 
     final newOrder = OrderEntity(
@@ -224,11 +335,211 @@ class ShopRepositoryImpl implements ShopRepository {
     return newOrder;
   }
 
+  UserProfile _mapProfile(Map<String, dynamic> p) {
+    final addrList = (p['addresses'] is List) ? p['addresses'] as List : const [];
+    return UserProfile(
+      id: p['id']?.toString() ?? '',
+      name: p['fullName']?.toString() ?? 'Hopkid Customer',
+      email: p['email']?.toString() ?? '',
+      phone: p['phone']?.toString() ?? '',
+      loyaltyPoints: (p['loyaltyPoints'] as num?)?.toInt() ?? 0,
+      addresses: addrList.whereType<Map>().map((a) {
+        final line = [a['line1'], a['line2'], a['city'], a['postalCode']]
+            .where((e) => e != null && e.toString().isNotEmpty)
+            .join(', ');
+        return AddressEntity(
+          id: a['id']?.toString() ?? '',
+          title: a['label']?.toString() ?? 'Home',
+          fullAddress: line,
+          phone: a['phone']?.toString() ?? p['phone']?.toString() ?? '',
+          isDefault: a['isDefault'] == true,
+        );
+      }).toList(),
+    );
+  }
+
   @override
   Future<UserProfile> getProfile() async {
     if (_apiClient.isConfigured) {
-      await _apiClient.get<dynamic>('/profile');
+      try {
+        final res = await _apiClient.get<dynamic>('/customers/profile');
+        final raw = res.data;
+        final payload = (raw is Map && raw['data'] is Map)
+            ? Map<String, dynamic>.from(raw['data'] as Map)
+            : (raw is Map ? Map<String, dynamic>.from(raw) : null);
+        if (payload != null) {
+          return _mapProfile(payload);
+        }
+      } catch (_) {}
     }
     return HopkidDemoData.defaultProfile;
+  }
+
+  @override
+  Future<UserProfile> updateProfile({
+    String? fullName,
+    String? email,
+    String? phone,
+  }) async {
+    final res = await _apiClient.patch<dynamic>(
+      '/customers/profile',
+      data: {
+        'fullName': ?fullName,
+        'email': ?email,
+        'phone': ?phone,
+      },
+    );
+    final raw = res.data;
+    final payload = (raw is Map && raw['data'] is Map)
+        ? Map<String, dynamic>.from(raw['data'] as Map)
+        : Map<String, dynamic>.from(raw as Map);
+    return _mapProfile(payload);
+  }
+
+  @override
+  Future<AddressEntity> addAddress({
+    required String label,
+    required String line1,
+    required String city,
+    required String state,
+    required String postalCode,
+    String? phone,
+    bool isDefault = false,
+  }) async {
+    final res = await _apiClient.post<dynamic>(
+      '/customers/me/addresses',
+      data: {
+        'label': label,
+        'line1': line1,
+        'city': city,
+        'state': state,
+        'postalCode': postalCode,
+        'phone': ?phone,
+        'isDefault': isDefault,
+      },
+    );
+    final raw = res.data;
+    final a = (raw is Map && raw['data'] is Map)
+        ? Map<String, dynamic>.from(raw['data'] as Map)
+        : Map<String, dynamic>.from(raw as Map);
+    return AddressEntity(
+      id: a['id']?.toString() ?? '',
+      title: a['label']?.toString() ?? label,
+      fullAddress: [a['line1'], a['city'], a['postalCode']].whereType<String>().join(', '),
+      phone: a['phone']?.toString() ?? phone ?? '',
+      isDefault: a['isDefault'] == true,
+    );
+  }
+
+  @override
+  Future<void> deleteAddress(String addressId) async {
+    await _apiClient.delete<dynamic>('/customers/me/addresses/$addressId');
+  }
+
+  @override
+  Future<void> setDefaultAddress(String addressId) async {
+    await _apiClient.patch<dynamic>('/customers/me/addresses/$addressId/default');
+  }
+
+  List<CartItem> _mapCartItems(dynamic raw) {
+    final data = (raw is Map && raw['data'] is Map) ? raw['data'] as Map : (raw is Map ? raw : {});
+    final items = (data['items'] is List) ? data['items'] as List : const [];
+    return items.whereType<Map>().map((ci) {
+      final v = (ci['variant'] is Map) ? ci['variant'] as Map : const {};
+      final p = (v['product'] is Map) ? v['product'] as Map : const {};
+      final imgs = (p['images'] is List && (p['images'] as List).isNotEmpty)
+          ? (p['images'] as List).map((e) => e.toString()).toList()
+          : const ['assets/images/products/dino_tshirt.jpg'];
+      final price = double.tryParse(v['sellingPrice']?.toString() ?? '') ?? 0;
+      final mrp = double.tryParse(v['mrp']?.toString() ?? '') ?? price;
+      return CartItem(
+        id: ci['id']?.toString(),
+        variantId: ci['variantId']?.toString(),
+        selectedSize: v['size']?.toString() ?? v['title']?.toString() ?? 'Standard',
+        quantity: (ci['quantity'] as num?)?.toInt() ?? 1,
+        product: Product(
+          id: p['id']?.toString() ?? ci['variantId']?.toString() ?? '',
+          name: p['name']?.toString() ?? v['title']?.toString() ?? 'Hopkid Product',
+          categoryId: '',
+          subCategory: 'Kids',
+          price: price,
+          originalPrice: mrp,
+          images: imgs,
+          sizes: [v['size']?.toString() ?? 'Standard'],
+          description: '',
+          rating: 4.8,
+          reviewCount: 0,
+          stockCount: (v['stockQty'] as num?)?.toInt() ?? 25,
+          defaultVariantId: ci['variantId']?.toString(),
+        ),
+      );
+    }).toList();
+  }
+
+  @override
+  Future<List<CartItem>> getCart() async {
+    final res = await _apiClient.get<dynamic>('/cart');
+    return _mapCartItems(res.data);
+  }
+
+  @override
+  Future<List<CartItem>> mergeCart(List<Map<String, dynamic>> items) async {
+    final res = await _apiClient.post<dynamic>('/cart/merge', data: {'items': items});
+    return _mapCartItems(res.data);
+  }
+
+  @override
+  Future<List<CartItem>> addCartItem(String variantId, int quantity) async {
+    final res = await _apiClient.post<dynamic>(
+      '/cart/items',
+      data: {'variantId': variantId, 'quantity': quantity},
+    );
+    return _mapCartItems(res.data);
+  }
+
+  @override
+  Future<List<CartItem>> updateCartItem(String itemId, int quantity) async {
+    final res = await _apiClient.patch<dynamic>(
+      '/cart/items/$itemId',
+      data: {'quantity': quantity},
+    );
+    return _mapCartItems(res.data);
+  }
+
+  @override
+  Future<List<CartItem>> removeCartItem(String itemId) async {
+    final res = await _apiClient.delete<dynamic>('/cart/items/$itemId');
+    return _mapCartItems(res.data);
+  }
+
+  @override
+  Future<void> clearCart() async {
+    await _apiClient.delete<dynamic>('/cart');
+  }
+
+  @override
+  Future<List<String>> getWishlist() async {
+    final res = await _apiClient.get<dynamic>('/wishlist');
+    final raw = res.data;
+    final list = (raw is Map && raw['data'] is List) ? raw['data'] as List : const [];
+    return list.whereType<Map>().map((w) => w['productId']?.toString() ?? '').where((id) => id.isNotEmpty).toList();
+  }
+
+  @override
+  Future<List<String>> mergeWishlist(List<String> productIds) async {
+    final res = await _apiClient.post<dynamic>('/wishlist/merge', data: {'productIds': productIds});
+    final raw = res.data;
+    final list = (raw is Map && raw['data'] is List) ? raw['data'] as List : const [];
+    return list.whereType<Map>().map((w) => w['productId']?.toString() ?? '').where((id) => id.isNotEmpty).toList();
+  }
+
+  @override
+  Future<void> addWishlistItem(String productId) async {
+    await _apiClient.post<dynamic>('/wishlist/$productId');
+  }
+
+  @override
+  Future<void> removeWishlistItem(String productId) async {
+    await _apiClient.delete<dynamic>('/wishlist/$productId');
   }
 }

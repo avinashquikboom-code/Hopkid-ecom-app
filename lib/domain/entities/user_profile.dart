@@ -19,6 +19,7 @@ class UserProfile {
   final String name;
   final String email;
   final String phone;
+  final int loyaltyPoints;
   final List<AddressEntity> addresses;
 
   const UserProfile({
@@ -26,6 +27,7 @@ class UserProfile {
     required this.name,
     required this.email,
     required this.phone,
+    this.loyaltyPoints = 0,
     required this.addresses,
   });
 }

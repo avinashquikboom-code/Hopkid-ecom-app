@@ -14,6 +14,51 @@ class ProfileViewModel extends AsyncNotifier<UserProfile> {
       () => ref.read(shopRepositoryProvider).getProfile(),
     );
   }
+
+  Future<void> updateProfile({
+    String? fullName,
+    String? email,
+    String? phone,
+  }) async {
+    state = await AsyncValue.guard(
+      () => ref.read(shopRepositoryProvider).updateProfile(
+            fullName: fullName,
+            email: email,
+            phone: phone,
+          ),
+    );
+  }
+
+  Future<void> addAddress({
+    required String label,
+    required String line1,
+    required String city,
+    required String stateName,
+    required String postalCode,
+    String? phone,
+    bool isDefault = false,
+  }) async {
+    await ref.read(shopRepositoryProvider).addAddress(
+          label: label,
+          line1: line1,
+          city: city,
+          state: stateName,
+          postalCode: postalCode,
+          phone: phone,
+          isDefault: isDefault,
+        );
+    await refresh();
+  }
+
+  Future<void> deleteAddress(String addressId) async {
+    await ref.read(shopRepositoryProvider).deleteAddress(addressId);
+    await refresh();
+  }
+
+  Future<void> setDefaultAddress(String addressId) async {
+    await ref.read(shopRepositoryProvider).setDefaultAddress(addressId);
+    await refresh();
+  }
 }
 
 final profileViewModelProvider =

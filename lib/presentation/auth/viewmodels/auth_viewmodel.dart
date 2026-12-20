@@ -1,6 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/failures.dart';
 import '../../../core/services/providers.dart';
+import '../../cart/viewmodels/cart_viewmodel.dart';
+import '../../orders/viewmodels/orders_viewmodel.dart';
+import '../../profile/viewmodels/profile_viewmodel.dart';
+import '../../wishlist/viewmodels/wishlist_viewmodel.dart';
 
 class AuthState {
   final bool isLoading;
@@ -39,6 +43,15 @@ class AuthViewModel extends Notifier<AuthState> {
     state = state.copyWith(isSignupMode: isSignup, clearError: true);
   }
 
+  Future<void> _syncCustomerSession() async {
+    await Future.wait([
+      ref.read(cartViewModelProvider.notifier).syncOnLogin(),
+      ref.read(wishlistViewModelProvider.notifier).syncOnLogin(),
+      ref.read(profileViewModelProvider.notifier).refresh(),
+      ref.read(ordersViewModelProvider.notifier).refresh(),
+    ]);
+  }
+
   Future<bool> login(String identifier, String password) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
@@ -46,6 +59,7 @@ class AuthViewModel extends Notifier<AuthState> {
           .read(authRepositoryProvider)
           .login(identifier: identifier, password: password);
       state = state.copyWith(isLoading: false, isAuthenticated: true);
+      await _syncCustomerSession();
       return true;
     } on Failure catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.message);
@@ -66,6 +80,7 @@ class AuthViewModel extends Notifier<AuthState> {
           .read(authRepositoryProvider)
           .signup(name: name, identifier: identifier, password: password);
       state = state.copyWith(isLoading: false, isAuthenticated: true);
+      await _syncCustomerSession();
       return true;
     } on Failure catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.message);

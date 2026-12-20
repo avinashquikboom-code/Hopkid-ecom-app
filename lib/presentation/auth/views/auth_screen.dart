@@ -18,8 +18,8 @@ class AuthScreen extends ConsumerStatefulWidget {
 class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _identifierController = TextEditingController(text: 'priya.sharma@hopkid.in');
-  final _passwordController = TextEditingController(text: 'hopkid123');
+  final _identifierController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
   @override

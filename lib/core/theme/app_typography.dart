@@ -1,32 +1,38 @@
 import 'package:material_ui/material_ui.dart';
 import '../constants/app_colors.dart';
+import 'hopkid_typography.dart';
 
-/// Centralized Nunito typography system for the Hopkid Flutter app.
+/// Centralized Fredoka + Inter typography system for the Hopkid Flutter app.
 class AppTypography {
   AppTypography._();
 
-  static const String fontFamily = 'Nunito';
+  static const String brandFont = HopkidTypography.brandFont;
+  static const String bodyFont = HopkidTypography.bodyFont;
+  static const String fontFamily = bodyFont;
 
   static const TextStyle display = TextStyle(
-    fontFamily: fontFamily,
+    fontFamily: brandFont,
+    fontFamilyFallback: HopkidTypography.brandFallback,
     fontSize: 32,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w700,
     color: AppColors.primaryText,
     letterSpacing: -0.5,
   );
 
   static const TextStyle headline = TextStyle(
-    fontFamily: fontFamily,
+    fontFamily: brandFont,
+    fontFamilyFallback: HopkidTypography.brandFallback,
     fontSize: 24,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w700,
     color: AppColors.primaryText,
     letterSpacing: -0.3,
   );
 
   static const TextStyle title = TextStyle(
-    fontFamily: fontFamily,
+    fontFamily: brandFont,
+    fontFamilyFallback: HopkidTypography.brandFallback,
     fontSize: 18,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     color: AppColors.primaryText,
   );
 

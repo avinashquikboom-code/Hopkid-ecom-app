@@ -22,6 +22,9 @@ class HopkidLocalStorage {
   Future<String?> getAccessToken() =>
       _secureStorage.read(key: AppConstants.tokenStorageKey);
 
+  Future<String?> getRefreshToken() =>
+      _secureStorage.read(key: AppConstants.refreshTokenKey);
+
   Future<void> clearTokens() async {
     await _secureStorage.delete(key: AppConstants.tokenStorageKey);
     await _secureStorage.delete(key: AppConstants.refreshTokenKey);

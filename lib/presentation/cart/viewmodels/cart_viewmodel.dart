@@ -58,7 +58,32 @@ class CartViewModel extends Notifier<CartState> {
     );
   }
 
+  Future<void> syncOnLogin() async {
+    if (!ref.read(apiClientProvider).isConfigured) return;
+    try {
+      final guestItems = state.items
+          .where((i) => (i.variantId ?? i.product.defaultVariantId) != null)
+          .map((i) => {
+                'variantId': i.variantId ?? i.product.defaultVariantId!,
+                'quantity': i.quantity,
+              })
+          .toList();
+      final synced = guestItems.isNotEmpty
+          ? await ref.read(shopRepositoryProvider).mergeCart(guestItems)
+          : await ref.read(shopRepositoryProvider).getCart();
+      state = state.copyWith(items: synced);
+      _persist();
+    } catch (_) {}
+  }
+
   void addToCart(Product product, {String size = '3–4 Y', int quantity = 1}) {
+    final variantId = product.defaultVariantId;
+    if (ref.read(apiClientProvider).isConfigured && variantId != null) {
+      ref.read(shopRepositoryProvider).addCartItem(variantId, quantity).then((synced) {
+        state = state.copyWith(items: synced);
+        _persist();
+      }).catchError((_) {});
+    }
     final index = state.items.indexWhere(
       (i) => i.product.id == product.id && i.selectedSize == size,
     );
@@ -69,7 +94,12 @@ class CartViewModel extends Notifier<CartState> {
       );
     } else {
       updated.add(
-        CartItem(product: product, selectedSize: size, quantity: quantity),
+        CartItem(
+          variantId: variantId,
+          product: product,
+          selectedSize: size,
+          quantity: quantity,
+        ),
       );
     }
     state = state.copyWith(items: updated);
@@ -77,6 +107,13 @@ class CartViewModel extends Notifier<CartState> {
   }
 
   void increment(String productId, String size) {
+    final target = state.items.where((i) => i.product.id == productId && i.selectedSize == size).firstOrNull;
+    if (ref.read(apiClientProvider).isConfigured && target?.id != null) {
+      ref.read(shopRepositoryProvider).updateCartItem(target!.id!, target.quantity + 1).then((synced) {
+        state = state.copyWith(items: synced);
+        _persist();
+      }).catchError((_) {});
+    }
     final updated = state.items.map((item) {
       if (item.product.id == productId && item.selectedSize == size) {
         return item.copyWith(quantity: item.quantity + 1);
@@ -88,6 +125,17 @@ class CartViewModel extends Notifier<CartState> {
   }
 
   void decrement(String productId, String size) {
+    final target = state.items.where((i) => i.product.id == productId && i.selectedSize == size).firstOrNull;
+    if (ref.read(apiClientProvider).isConfigured && target?.id != null) {
+      final repo = ref.read(shopRepositoryProvider);
+      final future = target!.quantity > 1
+          ? repo.updateCartItem(target.id!, target.quantity - 1)
+          : repo.removeCartItem(target.id!);
+      future.then((synced) {
+        state = state.copyWith(items: synced);
+        _persist();
+      }).catchError((_) {});
+    }
     final updated = <CartItem>[];
     for (final item in state.items) {
       if (item.product.id == productId && item.selectedSize == size) {
@@ -103,6 +151,13 @@ class CartViewModel extends Notifier<CartState> {
   }
 
   void removeItem(String productId, String size) {
+    final target = state.items.where((i) => i.product.id == productId && i.selectedSize == size).firstOrNull;
+    if (ref.read(apiClientProvider).isConfigured && target?.id != null) {
+      ref.read(shopRepositoryProvider).removeCartItem(target!.id!).then((synced) {
+        state = state.copyWith(items: synced);
+        _persist();
+      }).catchError((_) {});
+    }
     final updated = state.items
         .where(
           (i) => !(i.product.id == productId && i.selectedSize == size),
@@ -161,6 +216,9 @@ class CartViewModel extends Notifier<CartState> {
   }
 
   void clearCart() {
+    if (ref.read(apiClientProvider).isConfigured) {
+      ref.read(shopRepositoryProvider).clearCart().catchError((_) {});
+    }
     state = const CartState();
     _persist();
   }
