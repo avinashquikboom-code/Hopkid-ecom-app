@@ -85,36 +85,47 @@ class SizeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: sizes.map((size) {
-        final isSelected = size == selectedSize;
-        return InkWell(
-          onTap: () => onSelected(size),
-          borderRadius: BorderRadius.circular(12),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: isSelected ? AppColors.primaryPurple : AppColors.surface,
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: List.generate(sizes.length, (index) {
+          final size = sizes[index];
+          final isSelected = size == selectedSize;
+          return Padding(
+            padding: EdgeInsets.only(right: index == sizes.length - 1 ? 0 : 8),
+            child: InkWell(
+              onTap: () => onSelected(size),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isSelected ? AppColors.primaryPurple : AppColors.border,
-                width: 1.3,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color:
+                      isSelected ? AppColors.primaryPurple : AppColors.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color:
+                        isSelected ? AppColors.primaryPurple : AppColors.border,
+                    width: 1.3,
+                  ),
+                ),
+                child: Text(
+                  size,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: isSelected ? Colors.white : AppColors.primaryText,
+                  ),
+                ),
               ),
             ),
-            child: Text(
-              size,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: isSelected ? Colors.white : AppColors.primaryText,
-              ),
-            ),
-          ),
-        );
-      }).toList(),
+          );
+        }),
+      ),
     );
   }
 }

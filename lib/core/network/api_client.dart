@@ -18,7 +18,10 @@ class ApiClient {
                 baseUrl: AppConstants.apiBaseUrl,
                 connectTimeout: AppConstants.apiTimeout,
                 receiveTimeout: AppConstants.apiTimeout,
-                headers: {'Content-Type': 'application/json'},
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-Source-App': 'ECOM_FLUTTER_APP',
+                },
               ),
             ) {
     _dio.interceptors.add(

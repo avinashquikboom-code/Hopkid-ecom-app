@@ -57,14 +57,18 @@ class PrimaryButton extends StatelessWidget {
                       children: [
                         if (icon != null) ...[
                           Icon(icon, color: Colors.white, size: 18),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                         ],
-                        Text(
-                          label,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
@@ -95,6 +99,7 @@ class SecondaryButton extends StatelessWidget {
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(double.infinity, 50),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         side: const BorderSide(color: AppColors.primaryPurple, width: 1.4),
         backgroundColor: AppColors.lightPurple.withValues(alpha: 0.35),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -104,14 +109,18 @@ class SecondaryButton extends StatelessWidget {
         children: [
           if (icon != null) ...[
             Icon(icon, color: AppColors.primaryPurple, size: 18),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
           ],
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.primaryPurple,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.primaryPurple,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],

@@ -79,7 +79,11 @@ class HopkidAppBar extends StatelessWidget implements PreferredSizeWidget {
         : (hasBack ? 56.0 : 16.0);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
       child: Material(
         color: backgroundColor ?? AppColors.surface,
         elevation: elevation,

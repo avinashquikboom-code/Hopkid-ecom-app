@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../core/responsive/responsive.dart';
+import '../../../core/theme/hopkid_typography.dart';
 import '../../../core/widgets/product_card.dart';
 import '../../../core/widgets/responsive_container.dart';
 import '../../../core/widgets/search_bar_widget.dart';
@@ -55,25 +55,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   // Header
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.lightPurple,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          AppIcons.crownFill,
-                          color: AppColors.primaryPurple,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      const Text(
-                        AppConstants.appName,
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primaryPurple,
+                      ClipRect(
+                        child: Align(
+                          alignment: Alignment.center,
+                          heightFactor: 0.44,
+                          child: Image.asset(
+                            'assets/images/hopkid_logo.png',
+                            height: 76,
+                            fit: BoxFit.contain,
+                          ),
                         ),
                       ),
                       const Spacer(),
@@ -176,9 +166,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
+                                        fontFamily: HopkidTypography.brandFont,
                                         fontSize: 18,
                                         height: 1.2,
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: FontWeight.w700,
                                         color: AppColors.primaryText,
                                       ),
                                     ),
@@ -263,8 +254,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               const Text(
                                 'Shop by Category',
                                 style: TextStyle(
+                                  fontFamily: HopkidTypography.brandFont,
                                   fontSize: 17,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
                                   color: AppColors.primaryText,
                                 ),
                               ),
@@ -304,13 +296,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       child: Column(
                                         children: [
                                           Icon(
-                                            AppIcons.forCategory(cat.id),
+                                            AppIcons.forCategory(cat.iconName),
                                             color: AppColors.primaryPurple,
                                             size: 24,
                                           ),
                                           const SizedBox(height: 6),
                                           Text(
                                             shortName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w700,
@@ -327,37 +321,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                           const SizedBox(height: 20),
 
-                          // Services Section
-                          Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Row(
-                              children: const [
-                                _ServicePill(
-                                  icon: AppIcons.shipping,
-                                  label: 'Free\nShipping',
-                                ),
-                                _ServicePill(
-                                  icon: AppIcons.returns,
-                                  label: 'Easy\nReturns',
-                                ),
-                                _ServicePill(
-                                  icon: AppIcons.shield,
-                                  label: 'Secure\nPayment',
-                                ),
-                                _ServicePill(
-                                  icon: AppIcons.award,
-                                  label: 'Genuine\nProducts',
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 22),
-
                           // Trending Now
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -365,8 +328,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               const Text(
                                 'Trending Now',
                                 style: TextStyle(
+                                  fontFamily: HopkidTypography.brandFont,
                                   fontSize: 17,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
                                   color: AppColors.primaryText,
                                 ),
                               ),
@@ -428,42 +392,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ServicePill extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _ServicePill({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(
-              color: AppColors.lightPurple,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 18, color: AppColors.primaryPurple),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              color: AppColors.primaryText,
-              height: 1.2,
-            ),
-          ),
-        ],
       ),
     );
   }

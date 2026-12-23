@@ -70,20 +70,8 @@ class AppTypography {
     color: AppColors.secondaryText,
   );
 
-  static TextTheme get textTheme => const TextTheme(
-        displayLarge: display,
-        headlineMedium: headline,
-        titleLarge: title,
-        titleMedium: TextStyle(
-          fontFamily: fontFamily,
-          fontSize: 16,
-          fontWeight: FontWeight.w700,
-          color: AppColors.primaryText,
-        ),
-        bodyLarge: body,
-        bodyMedium: body,
-        bodySmall: caption,
-        labelLarge: button,
-        labelMedium: label,
+  static TextTheme get textTheme => HopkidTypography.buildTextTheme(
+        primaryText: AppColors.primaryText,
+        secondaryText: AppColors.secondaryText,
       );
 }

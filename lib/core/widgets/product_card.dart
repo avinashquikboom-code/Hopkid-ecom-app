@@ -9,6 +9,7 @@ class ProductCard extends StatelessWidget {
   final bool isWishlisted;
   final VoidCallback onTap;
   final VoidCallback onToggleWishlist;
+  final String? heroTag;
 
   const ProductCard({
     super.key,
@@ -16,6 +17,7 @@ class ProductCard extends StatelessWidget {
     required this.isWishlisted,
     required this.onTap,
     required this.onToggleWishlist,
+    this.heroTag,
   });
 
   @override
@@ -50,11 +52,14 @@ class ProductCard extends StatelessWidget {
                           top: Radius.circular(17),
                         ),
                       ),
-                      child: HopkidImage(
-                        imageUrl: product.images.first,
-                        fit: BoxFit.cover,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(17),
+                      child: Hero(
+                        tag: heroTag ?? 'product-image-${product.id}',
+                        child: HopkidImage(
+                          imageUrl: product.images.first,
+                          fit: BoxFit.cover,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(17),
+                          ),
                         ),
                       ),
                     ),

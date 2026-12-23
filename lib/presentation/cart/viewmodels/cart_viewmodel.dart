@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/providers.dart';
-import '../../../data/datasources/remote/hopkid_demo_data.dart';
 import '../../../domain/entities/cart_item.dart';
 import '../../../domain/entities/coupon.dart';
 import '../../../domain/entities/product.dart';
@@ -47,15 +46,20 @@ class CartState {
 class CartViewModel extends Notifier<CartState> {
   @override
   CartState build() {
-    // Pre-populate with the 3 sample products from the specification
-    final products = HopkidDemoData.products;
-    return CartState(
-      items: [
-        CartItem(product: products[0], selectedSize: '3–4 Y', quantity: 1),
-        CartItem(product: products[1], selectedSize: '5–6 Y', quantity: 1),
-        CartItem(product: products[3], selectedSize: '3–4 Y', quantity: 1),
-      ],
-    );
+    Future.microtask(loadCart);
+    return const CartState();
+  }
+
+  Future<void> loadCart() async {
+    if (!ref.read(apiClientProvider).isConfigured) return;
+    state = state.copyWith(isLoading: true);
+    try {
+      final items = await ref.read(shopRepositoryProvider).getCart();
+      state = state.copyWith(items: items, isLoading: false);
+      _persist();
+    } catch (_) {
+      state = state.copyWith(isLoading: false);
+    }
   }
 
   Future<void> syncOnLogin() async {

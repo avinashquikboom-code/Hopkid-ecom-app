@@ -64,20 +64,26 @@ class CategoriesScreen extends ConsumerWidget {
                 ref.read(categoriesViewModelProvider.notifier).refresh(),
           ),
           data: (categories) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: ResponsiveContainer(
-                child: ResponsiveGrid(
-                  itemCount: categories.length,
-                  columnsForWidth: Responsive.categoryGridColumns,
-                  childAspectRatio: 1.05,
-                  itemBuilder: (context, idx) {
-                    final category = categories[idx];
-                    return CategoryCard(
-                      category: category,
-                      onTap: () => context.push('/products?category=${category.id}'),
-                    );
-                  },
+            return RefreshIndicator(
+              onRefresh: () =>
+                  ref.read(categoriesViewModelProvider.notifier).refresh(),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: ResponsiveContainer(
+                  child: ResponsiveGrid(
+                    itemCount: categories.length,
+                    columnsForWidth: Responsive.categoryGridColumns,
+                    childAspectRatio: 1.05,
+                    itemBuilder: (context, idx) {
+                      final category = categories[idx];
+                      return CategoryCard(
+                        category: category,
+                        onTap: () =>
+                            context.push('/products?category=${category.id}'),
+                      );
+                    },
+                  ),
                 ),
               ),
             );

@@ -36,8 +36,11 @@ class HomeViewModel extends AsyncNotifier<HomeData> {
     final products = await ref.read(getProductsUseCaseProvider).call(
           query: query.isEmpty ? null : query,
         );
+    final shortcutCats = categories.where((c) => c.isShortcut).toList();
     return HomeData(
-      shortcuts: categories.where((c) => c.isShortcut).toList(),
+      shortcuts: shortcutCats.isNotEmpty
+          ? shortcutCats.take(4).toList()
+          : categories.take(4).toList(),
       trendingProducts: products,
       searchQuery: query,
     );

@@ -29,41 +29,61 @@ class CartScreen extends ConsumerWidget {
         showBack: Navigator.of(context).canPop(),
       ),
       body: SafeArea(
-        child: cart.items.isEmpty
-            ? EmptyStateWidget(
-                icon: AppIcons.cartLine,
-                title: 'Your Hopkid cart is empty',
-                subtitle: 'Explore cute outfits & toys for your little ones.',
-                actionLabel: 'Start Shopping',
-                onAction: () => context.go('/home'),
-              )
-            : SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: ResponsiveContainer(
-                  child: isTablet
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 6,
-                              child: _CartItemsList(cart: cart, vm: vm),
-                            ),
-                            const SizedBox(width: 24),
-                            Expanded(
-                              flex: 4,
-                              child: _CartSummaryPanel(cart: cart, vm: vm),
-                            ),
-                          ],
-                        )
-                      : Column(
-                          children: [
-                            _CartItemsList(cart: cart, vm: vm),
-                            const SizedBox(height: 16),
-                            _CartSummaryPanel(cart: cart, vm: vm),
-                          ],
+        child: cart.isLoading && cart.items.isEmpty
+            ? const LoadingWidget()
+            : cart.items.isEmpty
+                ? RefreshIndicator(
+                    onRefresh: vm.loadCart,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
+                          ),
+                          child: EmptyStateWidget(
+                            icon: AppIcons.cartLine,
+                            title: 'Your Hopkid cart is empty',
+                            subtitle:
+                                'Explore cute outfits & toys for your little ones.',
+                            actionLabel: 'Start Shopping',
+                            onAction: () => context.go('/home'),
+                          ),
                         ),
-                ),
-              ),
+                      ),
+                    ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: vm.loadCart,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: ResponsiveContainer(
+                        child: isTablet
+                            ? Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 6,
+                                    child: _CartItemsList(cart: cart, vm: vm),
+                                  ),
+                                  const SizedBox(width: 24),
+                                  Expanded(
+                                    flex: 4,
+                                    child: _CartSummaryPanel(cart: cart, vm: vm),
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                children: [
+                                  _CartItemsList(cart: cart, vm: vm),
+                                  const SizedBox(height: 16),
+                                  _CartSummaryPanel(cart: cart, vm: vm),
+                                ],
+                              ),
+                      ),
+                    ),
+                  ),
       ),
     );
   }

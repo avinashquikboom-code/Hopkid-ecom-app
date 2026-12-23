@@ -25,7 +25,7 @@ class AppIcons {
   static const IconData starFill = RemixIcons.star_fill;
 
   // Navigation & Actions
-  static const IconData back = RemixIcons.arrow_left_s_line;
+  static const IconData back = RemixIcons.arrow_left_line;
   static const IconData chevronRight = RemixIcons.arrow_right_s_line;
   static const IconData close = RemixIcons.close_line;
   static const IconData search = RemixIcons.search_line;

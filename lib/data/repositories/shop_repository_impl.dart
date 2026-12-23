@@ -16,21 +16,45 @@ class ShopRepositoryImpl implements ShopRepository {
 
   ShopRepositoryImpl(this._apiClient);
 
+  static const _categoryPalette = [
+    0xFFEBF7F4,
+    0xFFFFF4E6,
+    0xFFEEF2FF,
+    0xFFFDF2F8,
+    0xFFECFDF5,
+    0xFFFEF3C7,
+  ];
+
+  static String _iconForCategoryName(String name) {
+    final n = name.toLowerCase();
+    if (n.contains('toy') || n.contains('game')) return 'toys';
+    if (n.contains('shoe') || n.contains('foot')) return 'shoes';
+    if (n.contains('dress') || n.contains('frock') || n.contains('girl')) return 'dress';
+    if (n.contains('baby') || n.contains('infant') || n.contains('newborn')) return 'baby';
+    if (n.contains('acc') || n.contains('bag') || n.contains('cap')) return 'accessories';
+    return 'shirt';
+  }
+
   @override
   Future<List<Category>> getCategories() async {
     if (_apiClient.isConfigured) {
       try {
-        final res = await _apiClient.get<dynamic>('/categories');
+        final res = await _apiClient.get<dynamic>(
+          '/storefront/categories',
+          queryParameters: {'channel': 'ECOM_APP'},
+        );
         final raw = res.data;
         final list = (raw is Map && raw['data'] is List) ? raw['data'] as List : (raw is List ? raw : []);
         if (list.isNotEmpty) {
-          return list.map((c) {
-            final m = Map<String, dynamic>.from(c as Map);
+          return list.asMap().entries.map((entry) {
+            final idx = entry.key;
+            final m = Map<String, dynamic>.from(entry.value as Map);
+            final name = m['name']?.toString() ?? '';
             return Category(
               id: m['id']?.toString() ?? '',
-              name: m['name']?.toString() ?? '',
-              iconName: 'shirt',
-              bgColorHex: 0xFFEBF7F4,
+              name: name,
+              iconName: _iconForCategoryName(name),
+              bgColorHex: _categoryPalette[idx % _categoryPalette.length],
             );
           }).toList();
         }
@@ -51,8 +75,9 @@ class ShopRepositoryImpl implements ShopRepository {
     if (_apiClient.isConfigured) {
       try {
         final res = await _apiClient.get<dynamic>(
-          '/products',
+          '/storefront/products',
           queryParameters: {
+            'channel': 'ECOM_APP',
             'categoryId': ?categoryId,
             'search': ?query,
             'page': page,
@@ -116,6 +141,50 @@ class ShopRepositoryImpl implements ShopRepository {
 
   @override
   Future<Product> getProductById(String id) async {
+    if (_apiClient.isConfigured) {
+      try {
+        final res = await _apiClient.get<dynamic>(
+          '/storefront/products/$id',
+          queryParameters: {'channel': 'ECOM_APP'},
+        );
+        final raw = res.data;
+        final m = (raw is Map && raw['data'] is Map)
+            ? Map<String, dynamic>.from(raw['data'] as Map)
+            : (raw is Map ? Map<String, dynamic>.from(raw) : null);
+        if (m != null && m['id'] != null) {
+          final imgs = (m['images'] is List && (m['images'] as List).isNotEmpty)
+              ? (m['images'] as List).map((e) => e.toString()).toList()
+              : <String>['assets/images/products/dino_tshirt.jpg'];
+          final price = double.tryParse(m['basePrice']?.toString() ?? '') ?? 0;
+          final mrp = double.tryParse(m['mrp']?.toString() ?? '') ?? price;
+          final variants = m['variants'] is List ? m['variants'] as List : const [];
+          final sizes = variants
+              .whereType<Map>()
+              .map((v) => v['size']?.toString() ?? '')
+              .where((s) => s.isNotEmpty)
+              .toSet()
+              .toList();
+          final defaultVariantId = variants.isNotEmpty && variants.first is Map
+              ? (variants.first as Map)['id']?.toString()
+              : null;
+          return Product(
+            id: m['id']?.toString() ?? id,
+            name: m['name']?.toString() ?? '',
+            categoryId: m['categoryId']?.toString() ?? '',
+            subCategory: (m['category'] is Map ? m['category']['name']?.toString() : null) ?? 'Kids',
+            description: m['description']?.toString() ?? '',
+            price: price,
+            originalPrice: mrp,
+            images: imgs,
+            sizes: sizes.isNotEmpty ? sizes : const ['2-3Y', '4-5Y', '6-7Y'],
+            rating: double.tryParse(m['rating']?.toString() ?? '') ?? 4.8,
+            reviewCount: int.tryParse(m['reviewCount']?.toString() ?? '') ?? 12,
+            stockCount: int.tryParse(m['stockCount']?.toString() ?? '') ?? 25,
+            defaultVariantId: defaultVariantId,
+          );
+        }
+      } catch (_) {}
+    }
     return HopkidDemoData.products.firstWhere(
       (p) => p.id == id,
       orElse: () => HopkidDemoData.products.first,
@@ -125,7 +194,51 @@ class ShopRepositoryImpl implements ShopRepository {
   @override
   Future<List<Coupon>> getCoupons() async {
     if (_apiClient.isConfigured) {
-      await _apiClient.get<dynamic>('/coupons');
+      try {
+        final res = await _apiClient.get<dynamic>('/ecommerce/coupons');
+        final raw = res.data;
+        final list = (raw is Map && raw['data'] is List)
+            ? raw['data'] as List
+            : (raw is List ? raw : const []);
+        if (list.isNotEmpty) {
+          return list
+              .whereType<Map>()
+              .map((entry) {
+                final m = Map<String, dynamic>.from(entry);
+                final type = (m['type'] ?? '').toString().toUpperCase();
+                final value =
+                    double.tryParse(m['discountValue']?.toString() ?? '') ?? 0;
+                final isFixed = type == 'FIXED';
+                final maxDisc =
+                    double.tryParse(m['maxDiscountAmount']?.toString() ?? '');
+                final minOrder =
+                    double.tryParse(m['minOrderAmount']?.toString() ?? '') ?? 0;
+                final endsAtRaw = m['endsAt']?.toString();
+                final expiry = (endsAtRaw != null && endsAtRaw.isNotEmpty)
+                    ? 'Valid till ${endsAtRaw.split('T').first}'
+                    : 'Limited time offer';
+                return Coupon(
+                  code: m['code']?.toString() ?? '',
+                  title: m['name']?.toString() ??
+                      m['code']?.toString() ??
+                      'Special Offer',
+                  description: m['description']?.toString().trim().isNotEmpty ==
+                          true
+                      ? m['description'].toString().trim()
+                      : (isFixed
+                          ? 'Flat ₹${value.toInt()} OFF'
+                          : 'Get ${value.toInt()}% OFF'),
+                  discountPercent: isFixed ? 0 : value,
+                  maxDiscount: isFixed ? value : maxDisc,
+                  minOrderAmount: minOrder,
+                  expiryDate: expiry,
+                  fixedBenefitAmount: isFixed ? value : null,
+                );
+              })
+              .where((c) => c.code.isNotEmpty)
+              .toList();
+        }
+      } catch (_) {}
     }
     return HopkidDemoData.coupons;
   }
@@ -239,6 +352,18 @@ class ShopRepositoryImpl implements ShopRepository {
 
   @override
   Future<OrderEntity> getOrderTracking(String orderId) async {
+    if (_apiClient.isConfigured) {
+      try {
+        final res = await _apiClient.get<dynamic>('/orders/$orderId');
+        final raw = res.data;
+        final payload = (raw is Map && raw['data'] is Map)
+            ? Map<String, dynamic>.from(raw['data'] as Map)
+            : (raw is Map ? Map<String, dynamic>.from(raw) : null);
+        if (payload != null && payload['id'] != null) {
+          return _mapOrder(payload);
+        }
+      } catch (_) {}
+    }
     final orders = await getOrders();
     return orders.firstWhere(
       (o) => o.id == orderId,

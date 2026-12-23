@@ -1,6 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../constants/app_colors.dart';
+import '../constants/app_icons.dart';
 import 'app_typography.dart';
+import 'hopkid_typography.dart';
 
 class AppTheme {
   AppTheme._();
@@ -9,7 +12,8 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      fontFamily: AppTypography.fontFamily,
+      fontFamily: HopkidTypography.bodyFont,
+      fontFamilyFallback: HopkidTypography.bodyFallback,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.brandPrimary,
         primary: AppColors.brandPrimary,
@@ -18,13 +22,31 @@ class AppTheme {
         error: AppColors.error,
       ),
       scaffoldBackgroundColor: AppColors.lightBackground,
-      textTheme: AppTypography.textTheme,
+      textTheme: HopkidTypography.buildTextTheme(
+        primaryText: AppColors.primaryText,
+        secondaryText: AppColors.secondaryText,
+      ),
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const Icon(
+          AppIcons.back,
+          size: 22,
+        ),
+        closeButtonIconBuilder: (_) => const Icon(
+          AppIcons.close,
+          size: 22,
+        ),
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.primaryText,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+        ),
         titleTextStyle: AppTypography.title,
       ),
       cardTheme: CardThemeData(

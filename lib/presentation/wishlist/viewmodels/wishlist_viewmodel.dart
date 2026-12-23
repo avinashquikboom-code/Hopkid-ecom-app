@@ -1,13 +1,27 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/providers.dart';
-import '../../../data/datasources/remote/hopkid_demo_data.dart';
 import '../../../domain/entities/product.dart';
 
 class WishlistViewModel extends Notifier<List<Product>> {
   @override
   List<Product> build() {
-    // Seed with 2 popular items so Wishlist feels alive on first visit
-    return [HopkidDemoData.products[0], HopkidDemoData.products[2]];
+    Future.microtask(loadWishlist);
+    return const [];
+  }
+
+  Future<void> loadWishlist() async {
+    if (!ref.read(apiClientProvider).isConfigured) return;
+    try {
+      final repo = ref.read(shopRepositoryProvider);
+      final ids = await repo.getWishlist();
+      if (ids.isEmpty) {
+        state = const [];
+        return;
+      }
+      final catalog = await repo.getProducts(limit: 50);
+      final byId = {for (final p in catalog) p.id: p};
+      state = ids.map((id) => byId[id]).whereType<Product>().toList();
+    } catch (_) {}
   }
 
   bool isWishlisted(String productId) =>

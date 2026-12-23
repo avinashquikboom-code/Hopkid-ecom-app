@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_icons.dart';
+import '../../../core/theme/hopkid_typography.dart';
 import '../../../core/widgets/hopkid_app_bar.dart';
 import '../../../core/widgets/responsive_container.dart';
 import '../../../core/widgets/state_widgets.dart';
@@ -61,8 +62,9 @@ class OffersScreen extends ConsumerWidget {
                                 Text(
                                   'Up to 40% OFF on Kids Fashion',
                                   style: TextStyle(
+                                    fontFamily: HopkidTypography.brandFont,
                                     fontSize: 20,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     color: Colors.white,
                                   ),
                                 ),
@@ -87,8 +89,9 @@ class OffersScreen extends ConsumerWidget {
                     const Text(
                       'Available Coupons',
                       style: TextStyle(
+                        fontFamily: HopkidTypography.brandFont,
                         fontSize: 17,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.primaryText,
                       ),
                     ),

@@ -1,11 +1,10 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/app_icons.dart';
-import '../../../core/widgets/buttons.dart';
-import '../../../core/widgets/responsive_container.dart';
+import '../../../core/theme/hopkid_typography.dart';
 import '../viewmodels/auth_viewmodel.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
@@ -32,6 +31,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
     final authState = ref.read(authViewModelProvider);
     final vm = ref.read(authViewModelProvider.notifier);
 
@@ -50,260 +50,391 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
+  InputDecoration _fieldDecoration({
+    required String hint,
+    required IconData prefixIcon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+      prefixIcon: Icon(prefixIcon, size: 19, color: const Color(0xFF6B7280)),
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: const Color(0xFFF8FAFB),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFF3C9F89), width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.error, width: 1.5),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authViewModelProvider);
     final vm = ref.read(authViewModelProvider.notifier);
 
-    return Scaffold(
-      backgroundColor: AppColors.surface,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 24),
-          child: ResponsiveContainer(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Hopkid Logo
-                      Column(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: const BoxDecoration(
-                              color: AppColors.lightPurple,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              AppIcons.crownFill,
-                              size: 32,
-                              color: AppColors.primaryPurple,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          const Text(
-                            AppConstants.appName,
-                            style: TextStyle(
-                              fontSize: 30,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.primaryPurple,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Welcome back to happy kids shopping',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              color: AppColors.secondaryText,
-                            ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF3F7F6),
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              // Teal Gradient Brand Header (no logo container)
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  MediaQuery.of(context).padding.top + 32,
+                  24,
+                  56,
+                ),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xFF057A70),
+                      Color(0xFF288E7B),
+                      Color(0xFF3C9F89),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.only(
+                    bottomLeft: Radius.circular(36),
+                    bottomRight: Radius.circular(36),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    ClipRect(
+                      child: Align(
+                        alignment: Alignment.center,
+                        heightFactor: 0.44,
+                        child: Image.asset(
+                          'assets/images/hopkid_logo.png',
+                          height: 170,
+                          fit: BoxFit.contain,
+                          color: Colors.white,
+                          colorBlendMode: BlendMode.srcIn,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'by Little Laugh',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white70,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Shop · Order · Track',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Overlapping Rounded Auth Card
+              Transform.translate(
+                offset: const Offset(0, -32),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(26),
+                        border: Border.all(color: const Color(0xFFE3ECE9)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF057A70).withValues(alpha: 0.08),
+                            blurRadius: 28,
+                            offset: const Offset(0, 12),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 26),
-
-                      // Login / Sign Up Tabs
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: AppColors.lightPurple,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Row(
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Expanded(
-                              child: _TabButton(
-                                label: 'Login',
-                                selected: !authState.isSignupMode,
-                                onTap: () => vm.toggleMode(false),
+                            Text(
+                              authState.isSignupMode ? 'Create Account' : 'Welcome Back',
+                              style: const TextStyle(
+                                fontFamily: HopkidTypography.brandFont,
+                                fontSize: 23,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primaryText,
+                                letterSpacing: -0.3,
                               ),
                             ),
-                            Expanded(
-                              child: _TabButton(
-                                label: 'Sign Up',
-                                selected: authState.isSignupMode,
-                                onTap: () => vm.toggleMode(true),
+                            const SizedBox(height: 4),
+                            Text(
+                              authState.isSignupMode
+                                  ? 'Join Hopkid for joyful kids fashion & deals.'
+                                  : 'Sign in to continue happy kids shopping.',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.secondaryText,
                               ),
+                            ),
+                            const SizedBox(height: 18),
+
+                            // Login / Sign Up Switch
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF1F5F4),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: _TabButton(
+                                      label: 'Login',
+                                      selected: !authState.isSignupMode,
+                                      onTap: () => vm.toggleMode(false),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: _TabButton(
+                                      label: 'Sign Up',
+                                      selected: authState.isSignupMode,
+                                      onTap: () => vm.toggleMode(true),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+
+                            if (authState.errorMessage != null) ...[
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFEF2F2),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: const Color(0xFFFECACA)),
+                                ),
+                                child: Text(
+                                  authState.errorMessage!,
+                                  style: const TextStyle(
+                                    color: Color(0xFFB91C1C),
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+
+                            if (authState.isSignupMode) ...[
+                              const Text(
+                                'Full Name',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF374151),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              TextFormField(
+                                controller: _nameController,
+                                textInputAction: TextInputAction.next,
+                                decoration: _fieldDecoration(
+                                  hint: 'Enter your full name',
+                                  prefixIcon: AppIcons.profileLine,
+                                ),
+                                validator: (v) =>
+                                    (v == null || v.trim().isEmpty) ? 'Enter your name' : null,
+                              ),
+                              const SizedBox(height: 14),
+                            ],
+
+                            const Text(
+                              'Mobile Number / Email',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF374151),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextFormField(
+                              controller: _identifierController,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              decoration: _fieldDecoration(
+                                hint: 'Enter mobile number or email',
+                                prefixIcon: AppIcons.email,
+                              ),
+                              validator: (v) => (v == null || v.trim().isEmpty)
+                                  ? 'Enter mobile number or email'
+                                  : null,
+                            ),
+                            const SizedBox(height: 14),
+
+                            const Text(
+                              'Password',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF374151),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextFormField(
+                              controller: _passwordController,
+                              obscureText: _obscurePassword,
+                              textInputAction: TextInputAction.done,
+                              onFieldSubmitted: (_) => _submit(),
+                              decoration: _fieldDecoration(
+                                hint: 'Enter your password',
+                                prefixIcon: AppIcons.lock,
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword ? AppIcons.eyeOff : AppIcons.eye,
+                                    size: 19,
+                                    color: const Color(0xFF6B7280),
+                                  ),
+                                  onPressed: () => setState(
+                                    () => _obscurePassword = !_obscurePassword,
+                                  ),
+                                ),
+                              ),
+                              validator: (v) => (v == null || v.length < 6)
+                                  ? 'Password must be at least 6 characters'
+                                  : null,
+                            ),
+
+                            if (!authState.isSignupMode)
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: () {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Password reset link sent to your registered contact.',
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: const Text(
+                                    'Forgot Password?',
+                                    style: TextStyle(
+                                      color: Color(0xFF057A70),
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else
+                              const SizedBox(height: 20),
+
+                            SizedBox(
+                              height: 52,
+                              child: ElevatedButton(
+                                onPressed: authState.isLoading ? null : _submit,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF3C9F89),
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                child: authState.isLoading
+                                    ? const SizedBox(
+                                        height: 22,
+                                        width: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : Text(
+                                        authState.isSignupMode ? 'Create Account' : 'Login',
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  authState.isSignupMode
+                                      ? 'Already have an account? '
+                                      : "Don't have an account? ",
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.secondaryText,
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: () => vm.toggleMode(!authState.isSignupMode),
+                                  child: Text(
+                                    authState.isSignupMode ? 'Login' : 'Sign Up',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF057A70),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 22),
-
-                      if (authState.errorMessage != null) ...[
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.error.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: AppColors.error.withValues(alpha: 0.4),
-                            ),
-                          ),
-                          child: Text(
-                            authState.errorMessage!,
-                            style: const TextStyle(
-                              color: AppColors.error,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-
-                      if (authState.isSignupMode) ...[
-                        TextFormField(
-                          controller: _nameController,
-                          decoration: const InputDecoration(
-                            labelText: 'Full Name',
-                            prefixIcon: Icon(AppIcons.profileLine),
-                          ),
-                          validator: (v) =>
-                              (v == null || v.trim().isEmpty) ? 'Enter your name' : null,
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-
-                      TextFormField(
-                        controller: _identifierController,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(
-                          labelText: 'Mobile Number / Email',
-                          prefixIcon: Icon(AppIcons.email),
-                        ),
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Enter mobile number or email'
-                            : null,
-                      ),
-                      const SizedBox(height: 14),
-
-                      TextFormField(
-                        controller: _passwordController,
-                        obscureText: _obscurePassword,
-                        decoration: InputDecoration(
-                          labelText: 'Password',
-                          prefixIcon: const Icon(AppIcons.lock),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscurePassword
-                                  ? AppIcons.eyeOff
-                                  : AppIcons.eye,
-                            ),
-                            onPressed: () => setState(
-                              () => _obscurePassword = !_obscurePassword,
-                            ),
-                          ),
-                        ),
-                        validator: (v) => (v == null || v.length < 6)
-                            ? 'Password must be at least 6 characters'
-                            : null,
-                      ),
-
-                      if (!authState.isSignupMode)
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Password reset link sent to your registered contact.',
-                                  ),
-                                ),
-                              );
-                            },
-                            child: const Text(
-                              'Forgot Password?',
-                              style: TextStyle(
-                                color: AppColors.primaryPurple,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        )
-                      else
-                        const SizedBox(height: 20),
-
-                      PrimaryButton(
-                        label: authState.isSignupMode ? 'Create Account' : 'Login',
-                        isLoading: authState.isLoading,
-                        onPressed: _submit,
-                      ),
-                      const SizedBox(height: 20),
-
-                      Row(
-                        children: const [
-                          Expanded(child: Divider(color: AppColors.border)),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(
-                              'OR',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.secondaryText,
-                              ),
-                            ),
-                          ),
-                          Expanded(child: Divider(color: AppColors.border)),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-
-                      _SocialAuthButton(
-                        icon: AppIcons.google,
-                        label: 'Continue with Google',
-                        onTap: () async {
-                          final ok = await vm.continueWithGoogle();
-                          if (ok && context.mounted) context.go('/home');
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      _SocialAuthButton(
-                        icon: AppIcons.apple,
-                        label: 'Continue with Apple',
-                        onTap: () async {
-                          final ok = await vm.continueWithApple();
-                          if (ok && context.mounted) context.go('/home');
-                        },
-                      ),
-                      const SizedBox(height: 20),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            authState.isSignupMode
-                                ? 'Already have an account? '
-                                : "Don't have an account? ",
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              color: AppColors.secondaryText,
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: () => vm.toggleMode(!authState.isSignupMode),
-                            child: Text(
-                              authState.isSignupMode ? 'Login' : 'Sign Up',
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primaryPurple,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
+              const SizedBox(height: 20),
+            ],
           ),
         ),
       ),
@@ -328,62 +459,20 @@ class _TabButton extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 11),
+        padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(11),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: AppColors.primaryPurple.withValues(alpha: 0.08),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
+          color: selected ? const Color(0xFF3C9F89) : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
         ),
         child: Text(
           label,
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: selected ? AppColors.primaryPurple : AppColors.secondaryText,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            color: selected ? Colors.white : const Color(0xFF4B5563),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SocialAuthButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _SocialAuthButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 22, color: AppColors.primaryText),
-      label: Text(
-        label,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: AppColors.primaryText,
-        ),
-      ),
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(double.infinity, 48),
-        side: const BorderSide(color: AppColors.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }
