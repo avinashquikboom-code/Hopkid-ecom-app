@@ -17,6 +17,7 @@ class AuthScreen extends ConsumerStatefulWidget {
 class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
   final _identifierController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
@@ -24,6 +25,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _emailController.dispose();
     _identifierController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -37,12 +39,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
     final ok = authState.isSignupMode
         ? await vm.signup(
-            _nameController.text,
-            _identifierController.text,
+            _nameController.text.trim(),
+            _emailController.text.trim().toLowerCase(),
+            _identifierController.text.trim(),
             _passwordController.text,
           )
         : await vm.login(
-            _identifierController.text,
+            _identifierController.text.trim(),
             _passwordController.text,
           );
     if (ok && mounted) {
@@ -279,15 +282,48 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   hint: 'Enter your full name',
                                   prefixIcon: AppIcons.profileLine,
                                 ),
-                                validator: (v) =>
-                                    (v == null || v.trim().isEmpty) ? 'Enter your name' : null,
+                                validator: (v) {
+                                  final t = v?.trim() ?? '';
+                                  if (t.isEmpty) return 'Enter your name';
+                                  if (t.length < 2) return 'Enter at least 2 characters';
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 14),
+                              const Text(
+                                'Email Address',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF374151),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              TextFormField(
+                                controller: _emailController,
+                                keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.next,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                decoration: _fieldDecoration(
+                                  hint: 'Enter your email address',
+                                  prefixIcon: AppIcons.email,
+                                ),
+                                validator: (v) {
+                                  final t = v?.trim().toLowerCase() ?? '';
+                                  if (t.isEmpty) return 'Email address is required';
+                                  if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(t)) {
+                                    return 'Enter a valid email address';
+                                  }
+                                  return null;
+                                },
                               ),
                               const SizedBox(height: 14),
                             ],
 
-                            const Text(
-                              'Mobile Number / Email',
-                              style: TextStyle(
+                            Text(
+                              authState.isSignupMode ? 'Mobile Number' : 'Mobile Number / Email',
+                              style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF374151),
@@ -296,17 +332,30 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             const SizedBox(height: 6),
                             TextFormField(
                               controller: _identifierController,
-                              keyboardType: TextInputType.emailAddress,
+                              keyboardType: authState.isSignupMode
+                                  ? TextInputType.phone
+                                  : TextInputType.emailAddress,
                               textInputAction: TextInputAction.next,
                               autocorrect: false,
                               enableSuggestions: false,
                               decoration: _fieldDecoration(
-                                hint: 'Enter mobile number or email',
-                                prefixIcon: AppIcons.email,
+                                hint: authState.isSignupMode
+                                    ? 'Enter mobile number'
+                                    : 'Enter mobile number or email',
+                                prefixIcon: authState.isSignupMode
+                                    ? AppIcons.phone
+                                    : AppIcons.email,
                               ),
-                              validator: (v) => (v == null || v.trim().isEmpty)
-                                  ? 'Enter mobile number or email'
-                                  : null,
+                              validator: (v) {
+                                final t = v?.trim() ?? '';
+                                if (authState.isSignupMode) {
+                                  if (t.isEmpty) return null;
+                                  final digits = t.replaceAll(RegExp(r'\D'), '');
+                                  if (digits.length < 10) return 'Enter a valid 10-digit mobile number';
+                                  return null;
+                                }
+                                return t.isEmpty ? 'Enter mobile number or email' : null;
+                              },
                             ),
                             const SizedBox(height: 14),
 

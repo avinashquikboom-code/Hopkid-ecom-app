@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../constants/app_constants.dart';
 import '../errors/failures.dart';
@@ -123,18 +125,65 @@ class ApiClient {
   }
 
   Failure _mapDioError(DioException e) {
-    if (e.type == DioExceptionType.connectionError ||
-        e.type == DioExceptionType.connectionTimeout) {
-      return const NetworkFailure();
-    }
     final status = e.response?.statusCode;
     final body = e.response?.data;
-    final backendMsg = (body is Map ? body['message']?.toString() : null);
+    final requestId = e.response?.headers.value('x-request-id');
+    final backendMsg = body is Map ? body['message']?.toString().trim() : null;
+
+    if (kDebugMode) {
+      debugPrint(
+        '[API ERROR] ${e.requestOptions.method} ${e.requestOptions.path} '
+        'type=${e.type.name} status=${status ?? 'none'} '
+        'requestId=${requestId ?? 'none'}',
+      );
+    }
+
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.sendTimeout ||
+        e.type == DioExceptionType.receiveTimeout) {
+      return const NetworkFailure('Server is taking too long to respond. Please try again.');
+    }
+    if (e.type == DioExceptionType.badCertificate) {
+      return const NetworkFailure('Secure connection failed. Please try again later.');
+    }
+    if (e.type == DioExceptionType.connectionError ||
+        (e.type == DioExceptionType.unknown && e.error is SocketException)) {
+      return const NetworkFailure('Check your internet connection and try again.');
+    }
+    if (e.type == DioExceptionType.unknown && e.error is HandshakeException) {
+      return const NetworkFailure('Secure connection failed. Please try again later.');
+    }
+    if (status == 400) {
+      return ValidationFailure(
+        (backendMsg != null && backendMsg.isNotEmpty)
+            ? backendMsg
+            : 'Please check your details and try again.',
+      );
+    }
     if (status == 401) {
-      return AuthFailure(backendMsg ?? 'Your session has expired. Please log in again.');
+      return AuthFailure(
+        (backendMsg != null && backendMsg.isNotEmpty)
+            ? backendMsg
+            : 'Your session has expired. Please log in again.',
+      );
+    }
+    if (status == 409) {
+      return ValidationFailure(
+        (backendMsg != null && backendMsg.isNotEmpty)
+            ? backendMsg
+            : 'An account with this email or mobile number already exists.',
+      );
+    }
+    if (status != null && status >= 500) {
+      return ServerFailure(
+        'Server error. Please try again later.',
+        statusCode: status,
+      );
     }
     return ServerFailure(
-      backendMsg ?? e.response?.statusMessage ?? 'Something went wrong. Please try again.',
+      (backendMsg != null && backendMsg.isNotEmpty)
+          ? backendMsg
+          : (e.response?.statusMessage ?? 'Something went wrong. Please try again.'),
       statusCode: status,
     );
   }

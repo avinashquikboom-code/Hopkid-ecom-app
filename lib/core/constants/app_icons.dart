@@ -43,6 +43,7 @@ class AppIcons {
 
   // Auth
   static const IconData email = RemixIcons.mail_line;
+  static const IconData phone = RemixIcons.phone_line;
   static const IconData lock = RemixIcons.lock_line;
   static const IconData eye = RemixIcons.eye_line;
   static const IconData eyeOff = RemixIcons.eye_off_line;

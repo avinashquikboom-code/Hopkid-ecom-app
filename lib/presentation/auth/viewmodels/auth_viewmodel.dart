@@ -73,12 +73,20 @@ class AuthViewModel extends Notifier<AuthState> {
     }
   }
 
-  Future<bool> signup(String name, String identifier, String password) async {
+  Future<bool> signup(
+    String name,
+    String email,
+    String phone,
+    String password,
+  ) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      await ref
-          .read(authRepositoryProvider)
-          .signup(name: name, identifier: identifier, password: password);
+      await ref.read(authRepositoryProvider).signup(
+            name: name,
+            email: email,
+            phone: phone,
+            password: password,
+          );
       state = state.copyWith(isLoading: false, isAuthenticated: true);
       await _syncCustomerSession();
       return true;

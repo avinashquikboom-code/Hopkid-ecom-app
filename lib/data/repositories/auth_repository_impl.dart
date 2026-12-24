@@ -58,25 +58,31 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> signup({
     required String name,
-    required String identifier,
+    required String email,
+    String? phone,
     required String password,
   }) async {
-    if (name.trim().isEmpty || identifier.trim().isEmpty || password.length < 6) {
-      throw const ValidationFailure(
-        'Please fill in all fields (password min 6 characters).',
-      );
+    final cleanName = name.trim();
+    final cleanEmail = email.trim().toLowerCase();
+    final cleanPhone = phone?.replaceAll(RegExp(r'\D'), '');
+    if (cleanName.length < 2) {
+      throw const ValidationFailure('Please enter your full name.');
+    }
+    if (cleanEmail.isEmpty ||
+        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(cleanEmail)) {
+      throw const ValidationFailure('Please enter a valid email address.');
+    }
+    if (password.length < 6) {
+      throw const ValidationFailure('Password must be at least 6 characters.');
     }
     if (_apiClient.isConfigured) {
-      final cleanIdentifier = identifier.trim();
-      final isEmail = cleanIdentifier.contains('@');
-      final email = isEmail ? cleanIdentifier.toLowerCase() : '$cleanIdentifier@hopkid.in';
-      final phone = isEmail ? null : cleanIdentifier;
+      final hasPhone = cleanPhone != null && cleanPhone.isNotEmpty;
       final response = await _apiClient.post<Map<String, dynamic>>(
         '/auth/register',
         data: {
-          'fullName': name.trim(),
-          'email': email,
-          'phone': ?phone,
+          'fullName': cleanName,
+          'email': cleanEmail,
+          if (hasPhone) 'phone': cleanPhone,
           'password': password,
           'deviceName': 'Hopkid Flutter App',
         },
@@ -91,7 +97,7 @@ class AuthRepositoryImpl implements AuthRepository {
         await _localStorage.saveTokens(token: token, refreshToken: refreshToken);
         return;
       }
-      await login(identifier: email, password: password);
+      await login(identifier: cleanEmail, password: password);
       return;
     }
     await _localStorage.saveTokens(token: 'hopkid_session_token');
