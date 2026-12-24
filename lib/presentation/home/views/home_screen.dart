@@ -61,7 +61,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           heightFactor: 0.44,
                           child: Image.asset(
                             'assets/images/hopkid_logo.png',
-                            height: 76,
+                            height: 108,
                             fit: BoxFit.contain,
                           ),
                         ),

@@ -51,6 +51,11 @@ class PlaceOrderUseCase {
     required String primaryProductName,
     required String primaryProductImage,
     required int totalQuantity,
+    List<Map<String, dynamic>>? items,
+    String? couponCode,
+    String? shippingName,
+    String? shippingPhone,
+    String? idempotencyKey,
   }) {
     return _repository.placeOrder(
       totalAmount: totalAmount,
@@ -60,6 +65,11 @@ class PlaceOrderUseCase {
       primaryProductName: primaryProductName,
       primaryProductImage: primaryProductImage,
       totalQuantity: totalQuantity,
+      items: items,
+      couponCode: couponCode,
+      shippingName: shippingName,
+      shippingPhone: shippingPhone,
+      idempotencyKey: idempotencyKey,
     );
   }
 }

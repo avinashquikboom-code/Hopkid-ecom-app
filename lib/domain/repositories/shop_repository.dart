@@ -39,6 +39,9 @@ abstract class ShopRepository {
     required int totalQuantity,
     List<Map<String, dynamic>>? items,
     String? couponCode,
+    String? shippingName,
+    String? shippingPhone,
+    String? idempotencyKey,
   });
   Future<UserProfile> getProfile();
   Future<UserProfile> updateProfile({

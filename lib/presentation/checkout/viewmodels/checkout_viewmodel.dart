@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/errors/failures.dart';
 import '../../../core/services/providers.dart';
 import '../../../domain/entities/order_entity.dart';
 import '../../cart/viewmodels/cart_viewmodel.dart';
 import '../../orders/viewmodels/orders_viewmodel.dart';
+import '../../profile/viewmodels/profile_viewmodel.dart';
 
 enum DeliveryOption { standard, express }
 
@@ -49,22 +51,28 @@ class CheckoutState {
 }
 
 class CheckoutViewModel extends Notifier<CheckoutState> {
+  String? _pendingIdempotencyKey;
+
   @override
   CheckoutState build() => const CheckoutState();
 
   void updateAddress(String title, String line) {
-    state = state.copyWith(addressTitle: title, addressLine: line);
+    _pendingIdempotencyKey = null;
+    state = state.copyWith(addressTitle: title, addressLine: line, clearError: true);
   }
 
   void selectDelivery(DeliveryOption option) {
-    state = state.copyWith(deliveryOption: option);
+    _pendingIdempotencyKey = null;
+    state = state.copyWith(deliveryOption: option, clearError: true);
   }
 
   void selectPayment(PaymentMethod method) {
-    state = state.copyWith(paymentMethod: method);
+    _pendingIdempotencyKey = null;
+    state = state.copyWith(paymentMethod: method, clearError: true);
   }
 
   Future<OrderEntity?> placeOrder() async {
+    if (state.isPlacingOrder) return null;
     final cart = ref.read(cartViewModelProvider);
     if (cart.items.isEmpty) {
       state = state.copyWith(errorMessage: 'Your cart is empty.');
@@ -75,6 +83,32 @@ class CheckoutViewModel extends Notifier<CheckoutState> {
       return null;
     }
 
+    final profile = ref.read(profileViewModelProvider).value;
+    final defaultAddr = (profile != null && profile.addresses.isNotEmpty)
+        ? profile.addresses.firstWhere(
+            (a) => a.isDefault,
+            orElse: () => profile.addresses.first,
+          )
+        : null;
+    final shippingName = (profile?.name.trim().isNotEmpty == true)
+        ? profile!.name.trim()
+        : 'Customer';
+    final shippingPhone = (defaultAddr?.phone.trim().isNotEmpty == true)
+        ? defaultAddr!.phone.trim()
+        : (profile?.phone.trim() ?? '');
+
+    final orderItems = cart.items
+        .map((it) => <String, dynamic>{
+              if (it.variantId != null && it.variantId!.isNotEmpty)
+                'variantId': int.tryParse(it.variantId!) ?? it.variantId,
+              'productId': int.tryParse(it.product.id) ?? it.product.id,
+              'quantity': it.quantity,
+              'size': it.selectedSize,
+            })
+        .toList();
+
+    _pendingIdempotencyKey ??= 'app-${DateTime.now().millisecondsSinceEpoch}-${cart.items.length}';
+
     state = state.copyWith(isPlacingOrder: true, clearError: true);
     try {
       final total = cart.itemTotal - cart.discountAmount + state.extraDeliveryFee;
@@ -84,15 +118,29 @@ class CheckoutViewModel extends Notifier<CheckoutState> {
             paymentMethod: state.paymentMethod.name,
             deliveryOption: state.deliveryOption.name,
             primaryProductName: cart.items.first.product.name,
-            primaryProductImage: cart.items.first.product.images.first,
+            primaryProductImage: cart.items.first.product.images.isNotEmpty
+                ? cart.items.first.product.images.first
+                : '',
             totalQuantity: cart.totalCount,
+            items: orderItems,
+            couponCode: cart.appliedCoupon?.code,
+            shippingName: shippingName,
+            shippingPhone: shippingPhone,
+            idempotencyKey: _pendingIdempotencyKey,
           );
+      _pendingIdempotencyKey = null;
       await ref.read(cartViewModelProvider.notifier).redeemGiftCouponForOrder(order.id);
       ref.read(cartViewModelProvider.notifier).clearCart();
       await ref.read(ordersViewModelProvider.notifier).refresh();
       state = state.copyWith(isPlacingOrder: false);
       return order;
-    } catch (e) {
+    } on Failure catch (e) {
+      state = state.copyWith(
+        isPlacingOrder: false,
+        errorMessage: e.message,
+      );
+      return null;
+    } catch (_) {
       state = state.copyWith(
         isPlacingOrder: false,
         errorMessage: 'Unable to place order. Please try again.',

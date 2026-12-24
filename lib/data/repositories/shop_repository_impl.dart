@@ -1,3 +1,4 @@
+import '../../../core/errors/failures.dart';
 import '../../../core/network/api_client.dart';
 import '../../../domain/entities/cart_item.dart';
 import '../../../domain/entities/category.dart';
@@ -382,23 +383,50 @@ class ShopRepositoryImpl implements ShopRepository {
     required int totalQuantity,
     List<Map<String, dynamic>>? items,
     String? couponCode,
+    String? shippingName,
+    String? shippingPhone,
+    String? idempotencyKey,
   }) async {
     if (_apiClient.isConfigured) {
+      final normMethod = paymentMethod.trim().toUpperCase();
+      final isCod = normMethod == 'COD' || normMethod == 'CASH ON DELIVERY';
+      final pinMatch = RegExp(r'\b(\d{6})\b').firstMatch(address);
+      final postalCode = pinMatch?.group(1) ?? '400001';
+      final cleanLine1 = address.trim().isNotEmpty ? address.trim() : 'Delivery Address';
+      final parts = cleanLine1.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+      final inferredCity = parts.length >= 2
+          ? parts.last.replaceAll(RegExp(r'[-–]?\s*\d{6}'), '').trim()
+          : 'Mumbai';
+      final city = inferredCity.isNotEmpty ? inferredCity : 'Mumbai';
+      final phoneDigits = (shippingPhone ?? '').replaceAll(RegExp(r'\D'), '');
+      final validPhone = phoneDigits.length >= 10
+          ? phoneDigits.substring(phoneDigits.length - 10)
+          : '';
+      if (validPhone.length != 10) {
+        throw const ValidationFailure(
+          'Please add a valid 10-digit mobile number in your profile or delivery address before placing an order.',
+        );
+      }
+      final fullName = (shippingName ?? '').trim().isNotEmpty ? shippingName!.trim() : 'Customer';
+
       final res = await _apiClient.post<dynamic>(
         '/orders',
         data: {
           'channel': 'ECOM_APP',
-          'idempotencyKey': 'app-${DateTime.now().millisecondsSinceEpoch}',
+          'idempotencyKey': idempotencyKey ?? 'app-${DateTime.now().millisecondsSinceEpoch}',
           if (items != null && items.isNotEmpty) 'items': items,
           if (couponCode != null && couponCode.isNotEmpty) 'couponCode': couponCode,
+          'deliveryMethod': deliveryOption.trim().toLowerCase(),
           'shippingAddress': {
-            'line1': address,
-            'city': 'Mumbai',
+            'fullName': fullName,
+            'phone': validPhone,
+            'line1': cleanLine1,
+            'city': city,
             'state': 'Maharashtra',
-            'postalCode': '400001',
+            'postalCode': postalCode,
           },
-          'paymentMethod': paymentMethod.toUpperCase() == 'CASH ON DELIVERY' ? 'COD' : 'ONLINE',
-          'notes': 'Delivery option: $deliveryOption',
+          'paymentMethod': isCod ? 'COD' : 'ONLINE',
+          'notes': 'Delivery option: $deliveryOption · Method: $paymentMethod',
         },
       );
       final raw = res.data;
@@ -408,6 +436,7 @@ class ShopRepositoryImpl implements ShopRepository {
       if (created != null) {
         return _mapOrder(created);
       }
+      throw const ServerFailure('Order could not be confirmed by the server. Please try again.');
     }
 
     final newOrder = OrderEntity(
