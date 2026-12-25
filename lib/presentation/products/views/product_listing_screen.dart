@@ -13,8 +13,13 @@ import '../viewmodels/product_listing_viewmodel.dart';
 
 class ProductListingScreen extends ConsumerStatefulWidget {
   final String categoryId;
+  final String? categoryTitle;
 
-  const ProductListingScreen({super.key, this.categoryId = 'boys'});
+  const ProductListingScreen({
+    super.key,
+    this.categoryId = 'all',
+    this.categoryTitle,
+  });
 
   @override
   ConsumerState<ProductListingScreen> createState() =>
@@ -42,16 +47,35 @@ class _ProductListingScreenState extends ConsumerState<ProductListingScreen> {
     });
   }
 
+  @override
+  void didUpdateWidget(covariant ProductListingScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.categoryId != widget.categoryId) {
+      Future.microtask(() {
+        ref.read(productListingViewModelProvider.notifier).setCategory(
+              widget.categoryId,
+            );
+      });
+    }
+  }
+
   String get _titleForCategory {
-    switch (widget.categoryId) {
+    if (widget.categoryTitle != null && widget.categoryTitle!.trim().isNotEmpty) {
+      return widget.categoryTitle!.trim();
+    }
+    switch (widget.categoryId.toLowerCase()) {
       case 'girls':
         return 'Girls Collection';
       case 'baby':
         return 'Baby & Newborn';
       case 'toys':
         return 'Toys & Games';
-      default:
+      case 'boys':
         return 'Boys Collection';
+      case 'all':
+        return 'All Products';
+      default:
+        return 'Category Products';
     }
   }
 

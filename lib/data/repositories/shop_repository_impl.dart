@@ -79,7 +79,10 @@ class ShopRepositoryImpl implements ShopRepository {
           '/storefront/products',
           queryParameters: {
             'channel': 'ECOM_APP',
-            'categoryId': ?categoryId,
+            if (categoryId != null &&
+                categoryId.isNotEmpty &&
+                categoryId.toLowerCase() != 'all')
+              'categoryId': categoryId,
             'search': ?query,
             'page': page,
             'limit': limit,

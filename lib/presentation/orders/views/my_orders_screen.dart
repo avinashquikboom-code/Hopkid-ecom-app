@@ -120,17 +120,20 @@ class MyOrdersScreen extends ConsumerWidget {
                                             CrossAxisAlignment.start,
                                         children: [
                                           Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
                                             children: [
-                                              Text(
-                                                order.id,
-                                                style: const TextStyle(
-                                                  fontSize: 12.5,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: AppColors.primaryPurple,
+                                              Expanded(
+                                                child: Text(
+                                                  order.id,
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 12.5,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: AppColors.primaryPurple,
+                                                  ),
                                                 ),
                                               ),
+                                              const SizedBox(width: 8),
                                               _StatusBadge(status: order.status),
                                             ],
                                           ),

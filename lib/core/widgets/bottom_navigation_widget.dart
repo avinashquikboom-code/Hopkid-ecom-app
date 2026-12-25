@@ -16,6 +16,12 @@ class BottomNavigationWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cartCount = ref.watch(cartViewModelProvider).totalCount;
+    final width = MediaQuery.sizeOf(context).width;
+    final isSmall = width < 360;
+    final isTablet = width >= 600;
+    final barHeight = isSmall ? 56.0 : (isTablet ? 64.0 : 58.0);
+    final iconSize = isSmall ? 18.0 : (isTablet ? 22.0 : 20.0);
+    final labelSize = isSmall ? 10.0 : (isTablet ? 11.5 : 10.5);
 
     return Scaffold(
       body: navigationShell,
@@ -26,64 +32,85 @@ class BottomNavigationWidget extends ConsumerWidget {
         ),
         child: SafeArea(
           top: false,
-          child: NavigationBar(
-            height: 66,
-            backgroundColor: AppColors.surface,
-            indicatorColor: AppColors.lightPurple,
-            selectedIndex: navigationShell.currentIndex,
-            onDestinationSelected: (index) {
-              navigationShell.goBranch(
-                index,
-                initialLocation: index == navigationShell.currentIndex,
-              );
-            },
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            destinations: [
-              const NavigationDestination(
-                icon: Icon(AppIcons.homeLine, color: AppColors.secondaryText),
-                selectedIcon: Icon(AppIcons.homeFill, color: AppColors.primaryPurple),
-                label: 'Home',
-              ),
-              const NavigationDestination(
-                icon: Icon(AppIcons.categoryLine, color: AppColors.secondaryText),
-                selectedIcon:
-                    Icon(AppIcons.categoryFill, color: AppColors.primaryPurple),
-                label: 'Category',
-              ),
-              NavigationDestination(
-                icon: Badge(
-                  isLabelVisible: cartCount > 0,
-                  label: Text('$cartCount'),
-                  backgroundColor: AppColors.primaryPurple,
-                  child: const Icon(
-                    AppIcons.cartLine,
-                    color: AppColors.secondaryText,
-                  ),
+          child: NavigationBarTheme(
+            data: NavigationBarThemeData(
+              height: barHeight,
+              iconTheme: WidgetStateProperty.resolveWith((states) {
+                final selected = states.contains(WidgetState.selected);
+                return IconThemeData(
+                  size: iconSize,
+                  color: selected
+                      ? AppColors.primaryPurple
+                      : AppColors.secondaryText,
+                );
+              }),
+              labelTextStyle: WidgetStateProperty.resolveWith((states) {
+                final selected = states.contains(WidgetState.selected);
+                return TextStyle(
+                  fontSize: labelSize,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected
+                      ? AppColors.primaryPurple
+                      : AppColors.secondaryText,
+                );
+              }),
+            ),
+            child: NavigationBar(
+              height: barHeight,
+              backgroundColor: AppColors.surface,
+              indicatorColor: AppColors.lightPurple,
+              selectedIndex: navigationShell.currentIndex,
+              onDestinationSelected: (index) {
+                navigationShell.goBranch(
+                  index,
+                  initialLocation: index == navigationShell.currentIndex,
+                );
+              },
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              destinations: [
+                const NavigationDestination(
+                  icon: Icon(AppIcons.homeLine),
+                  selectedIcon: Icon(AppIcons.homeFill),
+                  label: 'Home',
                 ),
-                selectedIcon: Badge(
-                  isLabelVisible: cartCount > 0,
-                  label: Text('$cartCount'),
-                  backgroundColor: AppColors.primaryPurple,
-                  child: const Icon(
-                    AppIcons.cartFill,
-                    color: AppColors.primaryPurple,
-                  ),
+                const NavigationDestination(
+                  icon: Icon(AppIcons.categoryLine),
+                  selectedIcon: Icon(AppIcons.categoryFill),
+                  label: 'Category',
                 ),
-                label: 'Cart',
-              ),
-              const NavigationDestination(
-                icon: Icon(AppIcons.ordersLine, color: AppColors.secondaryText),
-                selectedIcon:
-                    Icon(AppIcons.ordersFill, color: AppColors.primaryPurple),
-                label: 'Orders',
-              ),
-              const NavigationDestination(
-                icon: Icon(AppIcons.profileLine, color: AppColors.secondaryText),
-                selectedIcon:
-                    Icon(AppIcons.profileFill, color: AppColors.primaryPurple),
-                label: 'Profile',
-              ),
-            ],
+                NavigationDestination(
+                  icon: Badge(
+                    isLabelVisible: cartCount > 0,
+                    label: Text(
+                      '$cartCount',
+                      style: const TextStyle(fontSize: 9),
+                    ),
+                    backgroundColor: AppColors.primaryPurple,
+                    child: const Icon(AppIcons.cartLine),
+                  ),
+                  selectedIcon: Badge(
+                    isLabelVisible: cartCount > 0,
+                    label: Text(
+                      '$cartCount',
+                      style: const TextStyle(fontSize: 9),
+                    ),
+                    backgroundColor: AppColors.primaryPurple,
+                    child: const Icon(AppIcons.cartFill),
+                  ),
+                  label: 'Cart',
+                ),
+                const NavigationDestination(
+                  icon: Icon(AppIcons.ordersLine),
+                  selectedIcon: Icon(AppIcons.ordersFill),
+                  label: 'Orders',
+                ),
+                const NavigationDestination(
+                  icon: Icon(AppIcons.profileLine),
+                  selectedIcon: Icon(AppIcons.profileFill),
+                  label: 'Profile',
+                ),
+              ],
+            ),
           ),
         ),
       ),

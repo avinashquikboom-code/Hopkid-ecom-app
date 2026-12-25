@@ -85,8 +85,9 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/products',
       builder: (context, state) {
-        final category = state.uri.queryParameters['category'] ?? 'boys';
-        return ProductListingScreen(categoryId: category);
+        final category = state.uri.queryParameters['category'] ?? 'all';
+        final title = state.uri.queryParameters['title'];
+        return ProductListingScreen(categoryId: category, categoryTitle: title);
       },
     ),
     GoRoute(
