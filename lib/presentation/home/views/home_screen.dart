@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -595,11 +596,32 @@ class _CategorySection extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        AppIcons.forCategory(cat.iconName),
-                        color: AppColors.primaryPurple,
-                        size: 26,
-                      ),
+                      if (cat.imageUrl != null && cat.imageUrl!.trim().isNotEmpty)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: CachedNetworkImage(
+                            imageUrl: cat.imageUrl!.trim(),
+                            width: 38,
+                            height: 38,
+                            fit: BoxFit.cover,
+                            placeholder: (_, _) => Icon(
+                              AppIcons.forCategory(cat.iconName),
+                              color: AppColors.primaryPurple.withValues(alpha: 0.35),
+                              size: 24,
+                            ),
+                            errorWidget: (_, _, _) => Icon(
+                              AppIcons.forCategory(cat.iconName),
+                              color: AppColors.primaryPurple,
+                              size: 26,
+                            ),
+                          ),
+                        )
+                      else
+                        Icon(
+                          AppIcons.forCategory(cat.iconName),
+                          color: AppColors.primaryPurple,
+                          size: 26,
+                        ),
                       const SizedBox(height: 6),
                       Text(
                         cat.name,

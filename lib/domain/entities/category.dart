@@ -3,6 +3,7 @@ class Category {
   final String name;
   final String iconName;
   final int bgColorHex;
+  final String? imageUrl;
   final bool isShortcut;
 
   const Category({
@@ -10,6 +11,7 @@ class Category {
     required this.name,
     required this.iconName,
     required this.bgColorHex,
+    this.imageUrl,
     this.isShortcut = false,
   });
 }

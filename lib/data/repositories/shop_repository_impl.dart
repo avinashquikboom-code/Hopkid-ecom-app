@@ -1,3 +1,4 @@
+import '../../../core/constants/app_constants.dart';
 import '../../../core/errors/failures.dart';
 import '../../../core/network/api_client.dart';
 import '../../../domain/entities/cart_item.dart';
@@ -51,11 +52,20 @@ class ShopRepositoryImpl implements ShopRepository {
             final idx = entry.key;
             final m = Map<String, dynamic>.from(entry.value as Map);
             final name = m['name']?.toString() ?? '';
+            final rawImg = (m['imageUrl'] ?? m['image_url'] ?? m['iconUrl'])?.toString().trim();
+            final uri = Uri.tryParse(AppConstants.apiBaseUrl);
+            final origin = (uri != null && uri.hasScheme)
+                ? '${uri.scheme}://${uri.authority}'
+                : AppConstants.apiBaseUrl;
+            final resolvedImg = (rawImg != null && rawImg.isNotEmpty)
+                ? (rawImg.startsWith('http') ? rawImg : '$origin$rawImg')
+                : null;
             return Category(
               id: m['id']?.toString() ?? '',
               name: name,
               iconName: _iconForCategoryName(name),
               bgColorHex: _categoryPalette[idx % _categoryPalette.length],
+              imageUrl: resolvedImg,
             );
           }).toList();
         }
