@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../core/responsive/responsive.dart';
+import '../../../core/services/providers.dart';
 import '../../../core/theme/hopkid_typography.dart';
 import '../../../core/widgets/product_card.dart';
 import '../../../core/widgets/responsive_container.dart';
@@ -23,19 +25,94 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
+class _RemoteBannerItem {
+  final String badge;
+  final String title;
+  final String cta;
+  final bool showCta;
+  final String? imageUrl;
+  final String assetFallback;
+  final String? linkUrl;
+
+  const _RemoteBannerItem({
+    required this.badge,
+    required this.title,
+    required this.cta,
+    this.showCta = true,
+    this.imageUrl,
+    this.assetFallback = 'assets/images/banners/home_banner_kids.jpg',
+    this.linkUrl,
+  });
+}
+
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
   final PageController _bannerController = PageController();
   Timer? _autoSlideTimer;
   int _bannerIndex = 0;
-  static const int _bannerCount = 3;
+  List<_RemoteBannerItem> _remoteBanners = const [];
+
+  int get _activeBannerCount => _remoteBanners.isNotEmpty ? _remoteBanners.length : 3;
+
+  Future<void> _loadAppBanners() async {
+    final client = ref.read(apiClientProvider);
+    if (!client.isConfigured) return;
+    try {
+      final res = await client.get<dynamic>(
+        '/storefront/banners',
+        queryParameters: {'channel': 'APP', 'placement': 'HOME_HERO'},
+      );
+      final raw = res.data;
+      final list = (raw is Map && raw['data'] is List)
+          ? raw['data'] as List
+          : (raw is List ? raw : const []);
+      final parsed = <_RemoteBannerItem>[];
+      for (final entry in list) {
+        if (entry is! Map) continue;
+        final m = Map<String, dynamic>.from(entry);
+        final rawImg = (m['mobileImageUrl'] ?? m['tabletImageUrl'] ?? m['imageUrl'] ?? m['desktopImageUrl'])?.toString().trim();
+        final uri = Uri.tryParse(AppConstants.apiBaseUrl);
+        final origin = (uri != null && uri.hasScheme)
+            ? '${uri.scheme}://${uri.authority}'
+            : AppConstants.apiBaseUrl;
+        final resolvedImg = (rawImg != null && rawImg.isNotEmpty)
+            ? (rawImg.startsWith('http') ? rawImg : '$origin$rawImg')
+            : null;
+        final ctaText = m['ctaText']?.toString().trim() ?? '';
+        final showPrimary = m['showPrimaryCta'] == true && ctaText.isNotEmpty;
+        parsed.add(
+          _RemoteBannerItem(
+            badge: (m['subtitle']?.toString().trim().isNotEmpty == true)
+                ? m['subtitle'].toString().trim()
+                : 'Featured',
+            title: m['title']?.toString().trim() ?? 'New Collection',
+            cta: ctaText,
+            showCta: showPrimary,
+            imageUrl: resolvedImg,
+            linkUrl: m['linkUrl']?.toString().trim(),
+          ),
+        );
+      }
+      if (mounted && parsed.isNotEmpty) {
+        setState(() {
+          _remoteBanners = parsed;
+          _bannerIndex = 0;
+        });
+      }
+    } catch (_) {
+      // Keep graceful fallback banner slides when offline or unconfigured
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    Future.microtask(_loadAppBanners);
     _autoSlideTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!mounted || !_bannerController.hasClients) return;
-      final next = (_bannerIndex + 1) % _bannerCount;
+      final count = _activeBannerCount;
+      if (count <= 1) return;
+      final next = (_bannerIndex + 1) % count;
       _bannerController.animateToPage(
         next,
         duration: const Duration(milliseconds: 420),
@@ -93,12 +170,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   _HomeBannerCarousel(
                     controller: _bannerController,
                     currentIndex: _bannerIndex,
-                    bannerCount: _bannerCount,
+                    bannerCount: _activeBannerCount,
+                    remoteBanners: _remoteBanners,
                     height: isTablet ? 230 : 186,
                     onPageChanged: (idx) => setState(() => _bannerIndex = idx),
-                    onTapBanner: (idx) => context.push(
-                      idx == 1 ? '/offers' : '/products?category=boys',
-                    ),
+                    onTapBanner: (idx) {
+                      if (_remoteBanners.isNotEmpty) {
+                        final link = _remoteBanners[idx % _remoteBanners.length].linkUrl;
+                        if (link != null && link.startsWith('/')) {
+                          context.push(link);
+                          return;
+                        }
+                      }
+                      context.push(idx == 1 ? '/offers' : '/products?category=boys');
+                    },
                   ),
                   const SizedBox(height: 20),
 
@@ -253,6 +338,7 @@ class _HomeBannerCarousel extends StatelessWidget {
   final double height;
   final ValueChanged<int> onPageChanged;
   final ValueChanged<int> onTapBanner;
+  final List<_RemoteBannerItem> remoteBanners;
 
   const _HomeBannerCarousel({
     required this.controller,
@@ -261,31 +347,33 @@ class _HomeBannerCarousel extends StatelessWidget {
     required this.height,
     required this.onPageChanged,
     required this.onTapBanner,
+    this.remoteBanners = const [],
   });
 
   static const _slides = [
-    (
+    _RemoteBannerItem(
       badge: 'Up to 40% OFF',
       title: 'New Kids Collection',
       cta: 'Shop Now',
-      image: 'assets/images/banners/home_banner_kids.jpg',
+      assetFallback: 'assets/images/banners/home_banner_kids.jpg',
     ),
-    (
+    _RemoteBannerItem(
       badge: 'Limited Offers',
       title: 'Top Brands & Deals',
       cta: 'Explore Offers',
-      image: 'assets/images/banners/offers_banner.jpg',
+      assetFallback: 'assets/images/banners/offers_banner.jpg',
     ),
-    (
+    _RemoteBannerItem(
       badge: 'Fresh Arrivals',
       title: 'Everyday Baby Care',
       cta: 'Shop Now',
-      image: 'assets/images/banners/home_banner_kids.jpg',
+      assetFallback: 'assets/images/banners/home_banner_kids.jpg',
     ),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final activeSlides = remoteBanners.isNotEmpty ? remoteBanners : _slides;
     return SizedBox(
       height: height,
       child: Stack(
@@ -295,7 +383,7 @@ class _HomeBannerCarousel extends StatelessWidget {
             itemCount: bannerCount,
             onPageChanged: onPageChanged,
             itemBuilder: (context, idx) {
-              final slide = _slides[idx % _slides.length];
+              final slide = activeSlides[idx % activeSlides.length];
               return GestureDetector(
                 onTap: () => onTapBanner(idx),
                 child: Container(
@@ -352,22 +440,24 @@ class _HomeBannerCarousel extends StatelessWidget {
                                 color: AppColors.primaryText,
                               ),
                             ),
-                            const SizedBox(height: 10),
-                            ElevatedButton(
-                              onPressed: () => onTapBanner(idx),
-                              style: ElevatedButton.styleFrom(
-                                minimumSize: const Size(106, 34),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 6,
+                            if (slide.showCta && slide.cta.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              ElevatedButton(
+                                onPressed: () => onTapBanner(idx),
+                                style: ElevatedButton.styleFrom(
+                                  minimumSize: const Size(106, 34),
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 6,
+                                  ),
+                                ),
+                                child: Text(
+                                  slide.cta,
+                                  style: const TextStyle(fontSize: 12),
                                 ),
                               ),
-                              child: Text(
-                                slide.cta,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                            ),
+                            ],
                           ],
                         ),
                       ),
@@ -376,11 +466,22 @@ class _HomeBannerCarousel extends StatelessWidget {
                         flex: 2,
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(16),
-                          child: Image.asset(
-                            slide.image,
-                            fit: BoxFit.cover,
-                            height: double.infinity,
-                          ),
+                          child: (slide.imageUrl != null && slide.imageUrl!.isNotEmpty)
+                              ? Image.network(
+                                  slide.imageUrl!,
+                                  fit: BoxFit.cover,
+                                  height: double.infinity,
+                                  errorBuilder: (_, __, ___) => Image.asset(
+                                    slide.assetFallback,
+                                    fit: BoxFit.cover,
+                                    height: double.infinity,
+                                  ),
+                                )
+                              : Image.asset(
+                                  slide.assetFallback,
+                                  fit: BoxFit.cover,
+                                  height: double.infinity,
+                                ),
                         ),
                       ),
                     ],
